@@ -20,6 +20,8 @@ void AppCameraView::Create(lv_obj_t* root) {
     lv_imgbtn_set_src(ui.imgbtn_next, LV_IMGBTN_STATE_PRESSED, NULL, ResourcePool::GetImage("next_p"), NULL);
     lv_obj_align(ui.imgbtn_next, LV_ALIGN_TOP_RIGHT, 5, 0);
 
+    // Just a placeholder for events
+    ui.qrcode_next = lv_btn_create(root);
     // static lv_style_t style;
     // lv_style_init(&style);
     // lv_style_set_border_color(&style, lv_color_hex(0xff931e));

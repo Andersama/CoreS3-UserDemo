@@ -32,6 +32,7 @@
 #include "AppTouch/AppTouch.h"
 #include "AppI2C/AppI2C.h"
 #include "AppRTC/AppRTC.h"
+#include "AppQRCode/AppQRCode.h"
 
 #define APP_CLASS_MATCH(className)           \
     do {                                     \
@@ -45,6 +46,7 @@ PageBase* AppFactory::CreatePage(const char* name) {
     APP_CLASS_MATCH(HomeMenu);
     APP_CLASS_MATCH(AppWiFi);
     APP_CLASS_MATCH(AppCamera);
+    APP_CLASS_MATCH(AppQRCode);
     APP_CLASS_MATCH(AppMic);
     APP_CLASS_MATCH(AppPower);
     APP_CLASS_MATCH(AppIMU);

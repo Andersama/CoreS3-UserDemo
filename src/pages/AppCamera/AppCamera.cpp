@@ -3,6 +3,7 @@
 using namespace Page;
 
 AppCamera::AppCamera() : timer(nullptr) {
+    qr = quirc_new();
 }
 
 AppCamera::~AppCamera() {
@@ -19,9 +20,12 @@ void AppCamera::onViewLoad() {
     Model.LTR553Init();
     Model.CameraInit();
 
+    quirc_resize(qr, Model.fb->width, Model.fb->height);
+
     AttachEvent(_root);
     AttachEvent(View.ui.imgbtn_home, LV_EVENT_CLICKED);
     AttachEvent(View.ui.imgbtn_next, LV_EVENT_CLICKED);
+    AttachEvent(View.ui.btn_top_center, LV_EVENT_CLICKED);
 }
 
 void AppCamera::onViewDidLoad() {
@@ -73,6 +77,50 @@ void AppCamera::Update() {
         M5.Display.writePixels((uint16_t*)Model.fb->buf,
                                int(Model.fb->len / 2));
         M5.Display.endWrite();
+
+        /* QR Code Reader */
+        camera_fb_t *fb = Model.fb;
+        int width  = fb->width;
+        int height = fb->height;
+
+        uint8_t *image = quirc_begin(qr, &width, &height);
+        if (image) {
+            /*
+            // {scaleX, skewX, transX, skewY, scaleY, transY}
+            float affine[6] = {0.25, 0, 0, 0,  0.25, 0};
+            M5.Display.pushGrayscaleImageAffine(affine, fb->width, fb->height,
+                                                    (uint8_t *)Model.fb->buf,
+                                                    lgfx::v1::grayscale_8bit,
+                                                    TFT_WHITE, TFT_BLACK);
+
+            //auto pc = lgfx::v1::LGFXBase::create_pc_gray(image, lgfx::v1::grayscale_8bit, lgfx::v1::convert_to_rgb888(TFT_WHITE), lgfx::v1::convert_to_rgb888(TFT_BLACK));
+            //CoreS3.Display.pushGrayscaleImageAffine();
+            //M5.Display.pushGrayscaleImageAffine(image, lgfx::v1::grayscale_8bit);
+            */
+            //memcpy(image, Model.fb->buf, Model.fb->len);
+            quirc_end(qr);
+            
+            int num_codes = quirc_count(qr);
+            for (int i = 0; i < num_codes; i++) {
+                quirc_extract(qr, i, code);
+                quirc_decode_error_t err = quirc_decode(code, data);
+                if (err == QUIRC_ERROR_DATA_ECC) {
+                    quirc_flip(code);
+                    err = quirc_decode(code, data);
+                }
+                if (err)
+                    continue;
+
+                /* Make audible beep*/
+                M5.Speaker.playWav(
+                    (const uint8_t*)ResourcePool::GetWav("select_0_5s"), ~0u, 1,
+                1);
+                
+                lv_event_send(View.ui.qrcode_next, LV_EVENT_CLICKED, &data);
+                //LV_EVENT_READY
+                break;
+            }
+        }
     }
     Model.ReleaseFramebuffer();
 
@@ -129,6 +177,14 @@ void AppCamera::onEvent(lv_event_t* event) {
             } else if (obj == instance->View.ui.imgbtn_next) {
                 USBSerial.print("AppCamera -> AppMic\r\n");
                 instance->_Manager->Replace("Pages/AppMic");
+            } else if (obj == instance->View.ui.qrcode_next) {
+                USBSerial.print("AppCamera -> AppQRCode\r\n");
+                /* copy the payload buffer over */
+                PageBase::Stash_t stash;
+                stash.ptr = &(instance->data->payload);
+                stash.size = instance->data->payload_len;
+
+                instance->_Manager->Replace("Pages/AppQRCode", &stash);
             }
         }
     }

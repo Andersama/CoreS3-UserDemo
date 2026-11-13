@@ -93,12 +93,18 @@ void HomeMenu::onEvent(lv_event_t* event) {
         else if (obj == instance->View.ui.imgbtn_list[1]) {
             USBSerial.println("AppCamera");
             instance->_Manager->Replace("Pages/AppCamera");
-        }else if (obj == instance->View.ui.imgbtn_list[4]) {
+        } else if (obj == instance->View.ui.imgbtn_list[4]) {
             USBSerial.println("AppIMU");
             instance->_Manager->Replace("Pages/AppIMU");
         }  
     #elif defined(M5CORES3SE)
-
+        else if (obj == instance->View.ui.imgbtn_list[1]) {
+            USBSerial.println("AppCamera");
+            instance->_Manager->Replace("Pages/AppCamera");
+        } else if (obj == instance->View.ui.imgbtn_list[4]) {
+            USBSerial.println("AppIMU");
+            instance->_Manager->Replace("Pages/AppIMU");
+        }
     #endif
         
         else if (obj == instance->View.ui.imgbtn_list[3]) {

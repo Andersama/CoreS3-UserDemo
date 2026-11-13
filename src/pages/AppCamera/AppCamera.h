@@ -3,6 +3,7 @@
 
 #include "AppCameraView.h"
 #include "AppCameraModel.h"
+#include <quirc.h>
 
 namespace Page {
 
@@ -34,6 +35,9 @@ class AppCamera : public PageBase {
     AppCameraView View;
     AppCameraModel Model;
     lv_timer_t* timer;
+    quirc_code *code = nullptr;
+    quirc_data *data = nullptr;
+    quirc      *qr = nullptr;
 };
 
 }  // namespace Page
