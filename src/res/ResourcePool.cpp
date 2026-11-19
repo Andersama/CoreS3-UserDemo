@@ -51,6 +51,7 @@ static void Resource_Init() {
     IMPORT_IMG(app_touch_min);
     IMPORT_IMG(app_touch);
     IMPORT_IMG(app_wifi);
+    IMPORT_IMG(app_qrcode);
     IMPORT_IMG(background);
     IMPORT_IMG(ball);
     IMPORT_IMG(compass_face);

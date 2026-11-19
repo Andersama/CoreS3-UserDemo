@@ -23,6 +23,12 @@ class AppQRCodeView {
         lv_obj_t* volume;
         lv_obj_t* total_time;
         lv_obj_t* remaining_time;
+
+        lv_obj_t* btn_confirm_start;
+        lv_obj_t* btn_confirm_start_label;
+
+        lv_obj_t* btn_reject_stop;
+        lv_obj_t* btn_reject_stop_label;
     } ui;
 
    private:

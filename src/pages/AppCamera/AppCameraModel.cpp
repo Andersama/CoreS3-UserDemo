@@ -26,8 +26,12 @@ static camera_config_t camera_config = {
     .ledc_timer   = LEDC_TIMER_0,
     .ledc_channel = LEDC_CHANNEL_0,
 
-    .pixel_format = PIXFORMAT_RGB565,
-    .frame_size   = FRAMESIZE_QQVGA,
+    .pixel_format = //PIXFORMAT_GRAYSCALE,
+                    PIXFORMAT_RGB565,
+
+    .frame_size   = //FRAMESIZE_VGA,
+                    FRAMESIZE_QVGA,
+                    //FRAMESIZE_QQVGA,
     .jpeg_quality = 0,
     .fb_count     = 2,
     .fb_location  = CAMERA_FB_IN_PSRAM,
@@ -39,6 +43,7 @@ bool AppCameraModel::CameraInit(void) {
     esp_err_t err = esp_camera_init(&camera_config);
     if (err != ESP_OK) {
         Serial.printf("Camera Init Failed in AppCameraModel\r\n");
+        M5.In_I2C.begin();
         return false;
     }
     return true;
@@ -46,6 +51,9 @@ bool AppCameraModel::CameraInit(void) {
 
 void AppCameraModel::CameraDeinit(void) {
     esp_camera_deinit();
+    /* Pair the M5.In_I2C.release() in CameraInit() because esp_camera_deinit
+    disconnects i2c behind the scenes, which silently disables touch... */
+    M5.In_I2C.begin();
 }
 
 bool AppCameraModel::GetFramebuffer(void) {

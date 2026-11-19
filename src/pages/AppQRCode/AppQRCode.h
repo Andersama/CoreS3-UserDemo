@@ -6,14 +6,21 @@
 #include <quirc.h>
 #include "nlohmann/json.hpp"
 
-namespace Page {
+//#include <Adafruit_MCP3725.h>
+#include "arduino_extended_timer.h"
+//#include <mp-units/systems/si.h>
 
+namespace Page {
+  
 class AppQRCode : public PageBase {
    public:
-    typedef struct {
-        uint16_t time;
-        lv_color_t color;
-    } Param_t;
+   struct QRCodeResult {
+    std::string medication_name;
+    double concentration;
+    std::string concentration_unit;
+    double ml_volume;
+    double s_time;
+   };
 
    public:
     AppQRCode();
@@ -42,10 +49,7 @@ class AppQRCode : public PageBase {
     AppQRCodeView View;
     AppQRCodeModel Model;
     lv_timer_t* timer;
-
-    quirc_code *code = nullptr;
-    quirc_data *data = nullptr;
-    quirc      *qr = nullptr;
+    std::string update_scratch_buffer;
 };
 
 }  // namespace Page

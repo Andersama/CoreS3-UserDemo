@@ -17,10 +17,10 @@ class AppCameraView {
         lv_obj_t* imgbtn_next;
         lv_obj_t* btn_top_center;
         lv_obj_t* qrcode_next;
-
+/*
         lv_obj_t* obj_ltr553_als_list[8];
         lv_obj_t* obj_ltr553_ps_list[8];
-
+*/
         // lv_img_dsc_t img_dsc;
         // lv_obj_t* img_camera;
     } ui;

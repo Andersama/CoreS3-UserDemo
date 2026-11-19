@@ -4,10 +4,12 @@
 
 using namespace Page;
 
+static lv_style_t style_cancel_button;
+
 void AppQRCodeView::Create(lv_obj_t* root) {
     /* Copy the top of the camera button app */
     ui.img_bg = lv_img_create(root);
-    lv_img_set_src(ui.img_bg, ResourcePool::GetImage("app_camera"));
+    lv_img_set_src(ui.img_bg, ResourcePool::GetImage("app_qrcode"));
 
     ui.imgbtn_home = lv_imgbtn_create(root);
     lv_obj_set_size(ui.imgbtn_home, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -26,38 +28,72 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_obj_set_size(ui.btn_top_center, 170, 68);
     lv_obj_align(ui.btn_top_center, LV_ALIGN_TOP_MID, 0, 0);
 
+    const uint32_t vertical_spacing = 28;
+    const uint32_t horizontal_position = 0;
+    uint32_t vertical_position = 70;
     /* QR Code Information - Start */
     ui.medication_name = lv_label_create(root);
     //lv_obj_set_size(ui.medication_name, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_set_width(ui.medication_name, 400);
+    lv_obj_set_width(ui.medication_name, 320);
     lv_label_set_text_static(ui.medication_name, "--- --- ---");
     lv_label_set_long_mode(ui.medication_name, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_align(ui.medication_name, LV_ALIGN_TOP_MID, 0, 20);
+    lv_obj_set_style_text_align(ui.medication_name, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(ui.medication_name, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
 
+    vertical_position += vertical_spacing;
     ui.concentration = lv_label_create(root);
-    lv_obj_set_width(ui.concentration, 400);
+    lv_obj_set_width(ui.concentration, 320);
     //lv_label_set_text_static(ui.medication_name, "");
     lv_label_set_long_mode(ui.concentration, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_align(ui.concentration, LV_ALIGN_TOP_MID, 0, 40);
+    lv_obj_set_style_text_align(ui.concentration, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(ui.concentration, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
     
-
+    vertical_position += vertical_spacing;
     ui.volume = lv_label_create(root);
-    lv_obj_set_width(ui.volume, 400);
+    lv_obj_set_width(ui.volume, 320);
     //lv_label_set_text_static(ui.medication_name, "");
     lv_label_set_long_mode(ui.volume, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_align(ui.volume, LV_ALIGN_TOP_MID, 0, 60);
-
+    lv_obj_align(ui.volume, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+    lv_obj_set_style_text_align(ui.volume, LV_TEXT_ALIGN_CENTER, 0);
+    
+    vertical_position += vertical_spacing;
     ui.total_time = lv_label_create(root);
-    lv_obj_set_width(ui.total_time, 195);
+    lv_obj_set_width(ui.total_time, 320);
     //lv_label_set_text_static(ui.medication_name, "");
     lv_label_set_long_mode(ui.total_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_align(ui.total_time, LV_ALIGN_TOP_LEFT, 5, 80);
-
+    lv_obj_set_style_text_align(ui.total_time, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_align(ui.total_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+    
+    vertical_position += vertical_spacing;
     ui.remaining_time = lv_label_create(root);
-    lv_obj_set_width(ui.remaining_time, 195);
+    lv_obj_set_width(ui.remaining_time, 320);
     //lv_label_set_text_static(ui.medication_name, "");
     lv_label_set_long_mode(ui.remaining_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_align(ui.remaining_time, LV_ALIGN_TOP_RIGHT, 5, 80);
+    lv_obj_set_style_text_align(ui.remaining_time, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_align(ui.remaining_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+
+    ui.btn_confirm_start = lv_btn_create(root);
+    lv_obj_set_width(ui.btn_confirm_start, 100);
+    lv_obj_align(ui.btn_confirm_start, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+    lv_obj_set_style_radius(ui.btn_confirm_start, lv_coord_t{}, lv_style_selector_t{});
+    //lv_obj_set_checkable(ui.btn_confirm_start, true);
+    
+    ui.btn_confirm_start_label = lv_label_create(ui.btn_confirm_start);
+    lv_obj_set_align(ui.btn_confirm_start_label, LV_ALIGN_CENTER);
+    lv_label_set_text(ui.btn_confirm_start_label, "Start");
+
+    ui.btn_reject_stop = lv_btn_create(root);
+    lv_obj_set_width(ui.btn_reject_stop, 100);
+    lv_obj_align(ui.btn_reject_stop, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+    lv_obj_set_style_radius(ui.btn_reject_stop, lv_coord_t{}, lv_style_selector_t{});
+    lv_style_set_bg_color(&style_cancel_button, lv_color_hex(0x3b82f6));
+    lv_obj_add_style(ui.btn_reject_stop, &style_cancel_button, 0);
+    lv_obj_add_style(ui.btn_reject_stop, &style_cancel_button, LV_STATE_PRESSED);
+
+    ui.btn_reject_stop_label = lv_label_create(ui.btn_reject_stop);
+    lv_obj_set_align(ui.btn_reject_stop_label, LV_ALIGN_CENTER);
+    lv_label_set_text(ui.btn_reject_stop_label, "Cancel");
+
 }
 
 void AppQRCodeView::Delete() {

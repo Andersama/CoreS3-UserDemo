@@ -34,6 +34,7 @@ bool PageManager::Replace(const char* name, const PageBase::Stash_t* stash)
     /* Check whether the animation of switching pages is being executed */
     if (!SwitchAnimStateCheck())
     {
+        PM_LOG_ERROR("Page(%s) failed animation state check", name);
         return false;
     }
 

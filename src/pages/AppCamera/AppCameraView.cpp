@@ -22,6 +22,7 @@ void AppCameraView::Create(lv_obj_t* root) {
 
     // Just a placeholder for events
     ui.qrcode_next = lv_btn_create(root);
+    lv_obj_add_flag(ui.qrcode_next, LV_OBJ_FLAG_HIDDEN);
     // static lv_style_t style;
     // lv_style_init(&style);
     // lv_style_set_border_color(&style, lv_color_hex(0xff931e));
@@ -32,7 +33,7 @@ void AppCameraView::Create(lv_obj_t* root) {
     // ui.img_camera = lv_img_create(root);
     // lv_obj_set_pos(ui.img_camera, 25, 90);
     // lv_obj_add_style(ui.img_camera, &style, 0);
-
+    /*
     for (size_t i = 0; i < 8; i++)
     {
         ui.obj_ltr553_als_list[i] = lv_obj_create(root);
@@ -56,7 +57,7 @@ void AppCameraView::Create(lv_obj_t* root) {
         lv_obj_set_style_bg_color(ui.obj_ltr553_ps_list[i], lv_color_hex(0xe95a6f), 0);
         lv_obj_add_flag(ui.obj_ltr553_ps_list[i], LV_OBJ_FLAG_HIDDEN);
     }
-
+    */
     ui.btn_top_center = lv_btn_create(root);
     lv_obj_remove_style_all(ui.btn_top_center);
     lv_obj_set_size(ui.btn_top_center, 170, 68);

@@ -63,6 +63,7 @@ void App_Init() {
     manager.Install("AppTouch", "Pages/AppTouch");
     manager.Install("AppI2C", "Pages/AppI2C");
     manager.Install("AppRTC", "Pages/AppRTC");
+    manager.Install("AppQRCode", "Pages/AppQRCode");
 
     manager.SetGlobalLoadAnimType(PageManager::LOAD_ANIM_NONE);
 
