@@ -4138,26 +4138,23 @@ float lps_to_lphr(float lps) {
 void serialize_infusion_plan(infusion& infu) {
     const char* strs[] = {"zero", "slow",       "exact",   "possible",
                           "fast", "impossible", "unknown?"};
-    USBSerial.println("----Infusion Plan----");
-    USBSerial.println(infu.medication.c_str());
-    USBSerial.printf("Concentration: %f\n", infu.concentration);
-    USBSerial.printf("Volume       : %f mL\n",
-                     infu.plan.target_rate.liters * 1000.0f);
-    USBSerial.printf("Time         : %f hr\n",
-                     infu.total_time_milliseconds / float(3600 * 1000));
+    //USBSerial.println("----Infusion Plan----");
+    //USBSerial.println(infu.medication.c_str());
+    //USBSerial.printf("Concentration: %f\n", infu.concentration);
+    //USBSerial.printf("Volume       : %f mL\n", infu.plan.target_rate.liters * 1000.0f);
+    //USBSerial.printf("Time         : %f hr\n", infu.total_time_milliseconds / float(3600 * 1000));
 
     float tf = infu.plan.target_rate.liters / infu.plan.target_rate.seconds;
     float tf_mlpm = lps_to_mlpm(tf);
-    USBSerial.printf("Flow Rate    : %f mL/min\n", tf_mlpm);
+    //USBSerial.printf("Flow Rate    : %f mL/min\n", tf_mlpm);
 
-    USBSerial.print("Planned      :\n");
+    //USBSerial.print("Planned      :\n");
     uint32_t first_stage_idx = infu.plan.planned_indexs[0];
     if (first_stage_idx < infu.plan.device_options.count) {
         float f1      = infu.plan.device_options.rates[first_stage_idx].liters /
                         infu.plan.device_options.rates[first_stage_idx].seconds;
         float f1_mlpm = lps_to_mlpm(f1);
-        USBSerial.printf("    Stage    : %f mL/min for %f s [%d]\n", f1_mlpm,
-                         infu.plan.planned_times[0], first_stage_idx);
+        //USBSerial.printf("    Stage    : %f mL/min for %f s [%d]\n", f1_mlpm, infu.plan.planned_times[0], first_stage_idx);
     }
 
     uint32_t second_stage_idx = infu.plan.planned_indexs[1];
@@ -4165,14 +4162,10 @@ void serialize_infusion_plan(infusion& infu) {
         float f2 = infu.plan.device_options.rates[second_stage_idx].liters /
                    infu.plan.device_options.rates[second_stage_idx].seconds;
         float f2_mlpm = lps_to_mlpm(f2);
-        USBSerial.printf("    Stage    : %f mL/min for %f s [%d]\n", f2_mlpm,
-                         infu.plan.planned_times[1], second_stage_idx);
+        //USBSerial.printf("    Stage    : %f mL/min for %f s [%d]\n", f2_mlpm, infu.plan.planned_times[1], second_stage_idx);
     }
 
-    USBSerial.printf("Status?      : %s\n",
-                     strs[infu.plan.rate_flag <= qvpump::impossible
-                              ? infu.plan.rate_flag
-                              : qvpump::impossible + 1]);
+    //USBSerial.printf("Status?      : %s\n", strs[infu.plan.rate_flag <= qvpump::impossible ? infu.plan.rate_flag : qvpump::impossible + 1]);
 }
 
 /* Configuration of pump, set these to values which properly represent the
@@ -4210,7 +4203,7 @@ bool set_dac_voltage(uint16_t output, bool write_eeprom = false) {
     // dac.begin(0x62,Wire);
     M5.Ex_I2C.scanID(addrs);
     if (addrs[0x62]) {
-        USBSerial.println("DAC connected");
+        //USBSerial.println("DAC connected");
         // Found a device on 0x62, port A
         uint8_t packet[3];
         if (write_eeprom) {
@@ -4232,10 +4225,10 @@ bool set_dac_voltage(uint16_t output, bool write_eeprom = false) {
         // M5.Ex_I2C.release();
         bool restart = M5.Ex_I2C.start(0x62,false,100000) && M5.Ex_I2C.stop();
 
-        USBSerial.printf("Condition: [%d %d %d %d]", (int)started, (int)result, (int)stopped, (int)restart);
+        //USBSerial.printf("Condition: [%d %d %d %d]", (int)started, (int)result, (int)stopped, (int)restart);
         return result;
     } else {
-        USBSerial.println("DAC disconnected");
+        //USBSerial.println("DAC disconnected");
     }
     // M5.Ex_I2C.release();
     return false;
@@ -4246,8 +4239,7 @@ bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
                       bool hp_ref = false, bool set_eeprom = false) {
     
     if (voltage > d.high_voltage || std::isnan(voltage)) {
-        USBSerial.printf("Cannot set voltage to %f > high limit %f\n", voltage,
-                         d.high_voltage);
+        //USBSerial.printf("Cannot set voltage to %f > high limit %f\n", voltage, d.high_voltage);
         return false;
     }
     // special case 0.0f is always ok (turn off)
@@ -4255,8 +4247,7 @@ bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
         return set_dac_voltage(0, set_eeprom);
     }
     if (voltage < d.low_voltage) {
-        USBSerial.printf("Cannot set voltage to %f < low limit %f\n", voltage,
-                         d.low_voltage);
+        //USBSerial.printf("Cannot set voltage to %f < low limit %f\n", voltage, d.low_voltage);
         return false;
     }
     // determine safe limits
@@ -4279,21 +4270,24 @@ bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
                              float(d.dac_high_input_option) *
                              d.high_input_ref_voltage;
         if (drive_option > hp_drive_upper_limit) {
-            USBSerial.printf(
+            /*USBSerial.printf(
                 "Cannot set voltage to (%f,%f) v signal %d > (safe) high limit "
                 "%d/%d (%f%%)\n",
                 low_voltage, high_voltage, drive_option, hp_drive_upper_limit,
                 d.dac_high_input_option,
                 float(hp_drive_upper_limit) * 100.0f /
                     float(d.dac_high_input_option));
+                    */
         } else {
-            USBSerial.printf(
+            /*
+            //USBSerial.printf(
                 "Cannot set voltage to (%f,%f) v signal %d < (safe) low limit "
                 "%d/%d (%f%%)\n",
                 low_voltage, high_voltage, drive_option, lp_drive_lower_limit,
                 d.dac_high_input_option,
                 float(lp_drive_lower_limit) * 100.0f /
                     float(d.dac_high_input_option));
+                    */
         }
         return false;
     }
@@ -4303,15 +4297,13 @@ bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
 bool set_safe_drive(uint32_t option, pump_driver_details d = pump_details,
                     bool set_eeprom = false) {
     if (option > d.dac_high_input_option) {
-        USBSerial.printf("Cannot set input %d > high limit %d\n", option,
-                         d.dac_high_input_option);
+        //USBSerial.printf("Cannot set input %d > high limit %d\n", option, d.dac_high_input_option);
         return false;
     }
     // special case 0 is always ok (turn off)
     if (option <= 0) {
         bool result = set_dac_voltage(0, set_eeprom);
-        USBSerial.printf("set_safe_drive(%d,%d) returned %d\n", (int)0,
-                         (int)set_eeprom, (int)result);
+        //USBSerial.printf("set_safe_drive(%d,%d) returned %d\n", (int)0, (int)set_eeprom, (int)result);
         return result;
     }
     // determine safe limits
@@ -4325,38 +4317,41 @@ bool set_safe_drive(uint32_t option, pump_driver_details d = pump_details,
         float high_voltage = float(option) / float(d.dac_high_input_option) *
                              d.high_input_ref_voltage;
         if (option > hp_drive_upper_limit) {
-            USBSerial.printf(
+            /*
+            //USBSerial.printf(
                 "Cannot set voltage to (%f,%f) v signal %d > (safe) high limit "
                 "%d/%d (%f%%)\n",
                 low_voltage, high_voltage, option, hp_drive_upper_limit,
                 d.dac_high_input_option,
                 float(hp_drive_upper_limit) * 100.0f /
                     float(d.dac_high_input_option));
+                    */
         } else {
-            USBSerial.printf(
+            /*
+            //USBSerial.printf(
                 "Cannot set voltage to (%f,%f) v signal %d < (safe) low limit "
                 "%d/%d (%f%%)\n",
                 low_voltage, high_voltage, option, lp_drive_lower_limit,
                 d.dac_high_input_option,
                 float(lp_drive_lower_limit) * 100.0f /
                     float(d.dac_high_input_option));
+                    */
         }
         return false;
     }
     bool result = set_dac_voltage(option, set_eeprom);
-    USBSerial.printf("set_safe_drive(%d,%d) returned %d\n", (int)option,
-                     (int)set_eeprom, (int)result);
+    //USBSerial.printf("set_safe_drive(%d,%d) returned %d\n", (int)option, (int)set_eeprom, (int)result);
     return result;
 }
 
 void stop_infusion(infusion& infu) {
     serialize_infusion_plan(infu);
     infu.status_flag = 0;
-    set_safe_drive(0);
+    set_safe_drive(0,pump_details,true);
 }
 
 void resume_infusion(infusion& infu) {
-    USBSerial.println("TODO: Resume command not implemented");
+    //USBSerial.println("TODO: Resume command not implemented");
     serialize_infusion_plan(infu);
 }
 
@@ -4364,24 +4359,22 @@ void start_infusion(infusion& infu) {
     serialize_infusion_plan(infu);
     switch (infu.plan.rate_flag) {
         case qvpump::zero:
-            USBSerial.println(
-                "Infusion plan intends to pump at a rate of zero, not "
-                "starting");
+            //USBSerial.println("Infusion plan intends to pump at a rate of zero, not ""starting");
             return;
         case qvpump::slow:
-            USBSerial.println("Confirming slow plan");
+            //USBSerial.println("Confirming slow plan");
             break;
         case qvpump::exact:
-            USBSerial.println("Starting plan");
+            //USBSerial.println("Starting plan");
             break;
         case qvpump::possible:
-            USBSerial.println("Starting plan (interpolated)");
+            //USBSerial.println("Starting plan (interpolated)");
             break;
         case qvpump::fast:
-            USBSerial.println("Starting plan (fast, interpolated)");
+            //USBSerial.println("Starting plan (fast, interpolated)");
             break;
         case qvpump::impossible:
-            USBSerial.println("Cannot start impossible infusion plan");
+            //USBSerial.println("Cannot start impossible infusion plan");
             return;
     }
 
@@ -4476,12 +4469,12 @@ void AppQRCode::onViewLoad() {
 
     Model.TickSave = Model.GetData();
 
-    USBSerial.println("exiting onViewLoad");
+    //USBSerial.println("exiting onViewLoad");
 }
 
 void AppQRCode::onViewDidLoad() {
     LV_LOG_USER(__func__);
-    USBSerial.println("exiting onViewDidLoad");
+    //USBSerial.println("exiting onViewDidLoad");
 }
 
 void AppQRCode::onViewWillAppear() {
@@ -4492,18 +4485,16 @@ void AppQRCode::onViewWillAppear() {
     stop_infusion(current_infusion);
 
     const char* msgpack_ptr = (const char*)priv.Stash.ptr;
-    USBSerial.printf("Entering nlohmann::json::from_msgpack %p [%d]\n",
-                     msgpack_ptr, priv.Stash.size);
+    //USBSerial.printf("Entering nlohmann::json::from_msgpack %p [%d]\n", msgpack_ptr, priv.Stash.size);
 
     if (msgpack_ptr && priv.Stash.size) {
         auto msg = nlohmann::json::from_msgpack(
             msgpack_ptr, msgpack_ptr + priv.Stash.size, true, false);
 
-        USBSerial.printf("Exiting nlohmann::json::from_msgpack %p [%d]\n",
-                         msgpack_ptr, priv.Stash.size);
+        //USBSerial.printf("Exiting nlohmann::json::from_msgpack %p [%d]\n", msgpack_ptr, priv.Stash.size);
 
         std::string s = msg.dump();
-        USBSerial.println(s.c_str());
+        //USBSerial.println(s.c_str());
         if (msg.contains("m") && msg.contains("c") && msg.contains("cu") &&
             msg.contains("v") && msg.contains("t")) {
             auto medication         = msg["m"];
@@ -4513,13 +4504,13 @@ void AppQRCode::onViewWillAppear() {
             auto time               = msg["t"];
 
             /* TODO: Cleanup copies */
-            USBSerial.println("Unpacked nlohmann::json::from_msgpack");
-            USBSerial.println(msg.dump().c_str());
+            //USBSerial.println("Unpacked nlohmann::json::from_msgpack");
+            //USBSerial.println(msg.dump().c_str());
             if (medication.is_string() && concentration.is_number() &&
                 concentration_unit.is_string() && volume.is_number() &&
                 time.is_number()) {
-                USBSerial.println("Message recognized");
-                USBSerial.flush();
+                //USBSerial.println("Message recognized");
+                //USBSerial.flush();
                 // std::string medication_name;
                 std::string s;
                 float f;
@@ -4533,22 +4524,22 @@ void AppQRCode::onViewWillAppear() {
                 next_infusion.medication = s;
 
                 if (concentration.is_number_unsigned()) {
-                    USBSerial.println("concentration.is_number_unsigned");
-                    USBSerial.flush();
+                    //USBSerial.println("concentration.is_number_unsigned");
+                    //USBSerial.flush();
                     // concentration.get_to(u32);
                     u64 = concentration.get<uint64_t>();
                     f   = u64;
                     d   = u64;
                 } else if (concentration.is_number_integer()) {
-                    USBSerial.println("concentration.is_number_integer");
-                    USBSerial.flush();
+                    //USBSerial.println("concentration.is_number_integer");
+                    //USBSerial.flush();
                     // concentration.get_to(i32);
                     i64 = concentration.get<int64_t>();
                     f   = i64;
                     d   = i64;
                 } else if (concentration.is_number_float()) {
-                    USBSerial.println("concentration.float");
-                    USBSerial.flush();
+                    //USBSerial.println("concentration.float");
+                    //USBSerial.flush();
                     // concentration.get_to(f);
                     d = concentration.get<double>();
                     f = d;
@@ -4557,58 +4548,58 @@ void AppQRCode::onViewWillAppear() {
                 concentration_unit.get_to(s);
                 next_infusion.concentration_unit = s;
 
-                USBSerial.println("View.ui.concentration");
-                USBSerial.flush();
+                //USBSerial.println("View.ui.concentration");
+                //USBSerial.flush();
                 lv_label_set_text_fmt(View.ui.concentration, "%d (%s)", (int)d,
                                       s.c_str());
 
                 if (volume.is_number_unsigned()) {
-                    USBSerial.println("volume.is_number_unsigned");
-                    USBSerial.flush();
+                    //USBSerial.println("volume.is_number_unsigned");
+                    //USBSerial.flush();
                     // volume.get_to(u32);
                     u64 = volume.get<uint64_t>();
                     f   = u64;
                     d   = u64;
                 } else if (volume.is_number_integer()) {
-                    USBSerial.println("volume.is_number_integer");
-                    USBSerial.flush();
+                    //USBSerial.println("volume.is_number_integer");
+                    //USBSerial.flush();
                     // volume.get_to(i32);
                     i64 = volume.get<int64_t>();
                     f   = i64;
                     d   = i64;
                 } else if (volume.is_number_float()) {
-                    USBSerial.println("volume.float");
-                    USBSerial.flush();
+                    //USBSerial.println("volume.float");
+                    //USBSerial.flush();
                     // volume.get_to(f);
                     d = volume.get<double>();
                     f = d;
                 }
 
-                USBSerial.println("View.ui.volume");
+                //USBSerial.println("View.ui.volume");
                 lv_label_set_text_fmt(View.ui.volume, "%d (ml)", (int)d);
 
                 qvpump::infusion_rate target_rate;
                 target_rate.liters = d / 1000.0;  // provided in mL
 
                 if (time.is_number_unsigned()) {
-                    USBSerial.println("time.is_number_unsigned");
-                    USBSerial.flush();
+                    //USBSerial.println("time.is_number_unsigned");
+                    //USBSerial.flush();
                     // time.get_to(u32);
                     u64 = time.get<uint64_t>();
                     i64 = u64;
                     f   = u64;
                     d   = u64;
                 } else if (time.is_number_integer()) {
-                    USBSerial.println("time.is_number_integer");
-                    USBSerial.flush();
+                    //USBSerial.println("time.is_number_integer");
+                    //USBSerial.flush();
                     // time.get_to(i32);
                     i64 = time.get<int64_t>();
                     u64 = i64;
                     f   = i64;
                     d   = i64;
                 } else if (time.is_number_float()) {
-                    USBSerial.println("time.float");
-                    USBSerial.flush();
+                    //USBSerial.println("time.float");
+                    //USBSerial.flush();
                     // time.get_to(f);
                     d   = time.get<double>();
                     f   = d;
@@ -4645,9 +4636,7 @@ void AppQRCode::onViewWillAppear() {
                 lv_label_set_text_fmt(View.ui.remaining_time, "%02d:%02d:%02d",
                                       hours, minutes, seconds);
 
-                USBSerial.printf("%d (ml) over %d (s)\n",
-                                 (int)(target_rate.liters * 1000.0),
-                                 (int)target_rate.seconds);
+                //USBSerial.printf("%d (ml) over %d (s)\n", (int)(target_rate.liters * 1000.0), (int)target_rate.seconds);
                 next_infusion.total_time_milliseconds =
                     target_rate.seconds * 1000.0;
                 next_infusion.remaining_time_milliseconds =
@@ -4656,21 +4645,21 @@ void AppQRCode::onViewWillAppear() {
                     qvpump::create_infusion_plan(target_rate, device_rates);
                 // next_infusion
             } else {
-                USBSerial.println("Message unrecognized");
+                //USBSerial.println("Message unrecognized");
                 if (!medication.is_string()) {
-                    USBSerial.println("Medication was not a string");
+                    //USBSerial.println("Medication was not a string");
                 }
                 if (!concentration.is_number()) {
-                    USBSerial.println("Concentration was not a number");
+                    //USBSerial.println("Concentration was not a number");
                 }
                 if (!concentration_unit.is_string()) {
-                    USBSerial.println("Concentration unit was not a string");
+                    //USBSerial.println("Concentration unit was not a string");
                 }
                 if (!volume.is_number()) {
-                    USBSerial.println("Volume was not a number");
+                    //USBSerial.println("Volume was not a number");
                 }
                 if (!time.is_number()) {
-                    USBSerial.println("Time was not a number");
+                    //USBSerial.println("Time was not a number");
                 }
             }
         } else {
@@ -4682,8 +4671,7 @@ void AppQRCode::onViewWillAppear() {
         }
 
     } else {
-        USBSerial.printf("No QRCode data  %p [%d]\n", msgpack_ptr,
-                         priv.Stash.size);
+        //USBSerial.printf("No QRCode data  %p [%d]\n", msgpack_ptr, priv.Stash.size);
         /* Initialize */
         lv_label_set_text(View.ui.medication_name, "--- ---");
         lv_label_set_text(View.ui.concentration, "Concentration");
@@ -4691,34 +4679,34 @@ void AppQRCode::onViewWillAppear() {
         lv_label_set_text(View.ui.total_time, "hh:mm:ss");
         lv_label_set_text(View.ui.remaining_time, "hh:mm:ss");
     }
-    USBSerial.println("exiting onViewWillAppear");
+    //USBSerial.println("exiting onViewWillAppear");
 }
 
 void AppQRCode::onViewDidAppear() {
     LV_LOG_USER(__func__);
-    USBSerial.println("exiting onViewDidAppear");
+    //USBSerial.println("exiting onViewDidAppear");
 }
 
 void AppQRCode::onViewWillDisappear() {
     LV_LOG_USER(__func__);
-    USBSerial.println("exiting onViewWillDisappear");
+    //USBSerial.println("exiting onViewWillDisappear");
 }
 
 void AppQRCode::onViewDidDisappear() {
     LV_LOG_USER(__func__);
-    USBSerial.println("exiting onViewDidDisappear");
+    //USBSerial.println("exiting onViewDidDisappear");
     lv_timer_del(timer);
 }
 
 void AppQRCode::onViewUnload() {
     LV_LOG_USER(__func__);
-    USBSerial.println("exiting onViewUnload");
+    //USBSerial.println("exiting onViewUnload");
     View.Delete();
 }
 
 void AppQRCode::onViewDidUnload() {
     LV_LOG_USER(__func__);
-    USBSerial.println("exiting onViewDidUnload");
+    //USBSerial.println("exiting onViewDidUnload");
 }
 
 void AppQRCode::AttachEvent(lv_obj_t* obj, lv_event_code_t code) {
@@ -4795,28 +4783,30 @@ void AppQRCode::onEvent(lv_event_t* event) {
                     1);
                 instance->_Manager->Replace("Pages/HomeMenu");
             } else if (obj == instance->View.ui.imgbtn_next) {
-                USBSerial.println("AppCamera -> AppMic\r\n");
+                //USBSerial.println("AppCamera -> AppMic\r\n");
                 instance->_Manager->Replace("Pages/AppMic");
             } else if (obj == instance->View.ui.btn_confirm_start) {
-                USBSerial.println("Starting Infusion");
+                //USBSerial.println("Starting Infusion");
 
                 if (current_infusion.status_flag == 0 ||
                     current_infusion.status_flag > 2) {
                     current_infusion = next_infusion;
                     start_infusion(current_infusion);
                     if (current_infusion.status_flag > 0) {
-                        USBSerial.println("Infusion Started");
+                        lv_label_set_text(instance->View.ui.debug_message, "Infusion Started");
+                        //USBSerial.println("Infusion Started");
                     } else {
-                        USBSerial.println(
-                            "Infusion can't start if one is in progress");
+                        lv_label_set_text(instance->View.ui.debug_message, "Failed to start infusion");
+                        //USBSerial.println("Failed to start infusion");
                     }
                 } else {
                     // start_infusion(current_infusion);
-                    USBSerial.println(
-                        "Cannot start an infusion while another is running!");
+                    lv_label_set_text(instance->View.ui.debug_message, "Can't start infusion if one is already in progress");
+                    //USBSerial.println("Cannot start an infusion while another is running!");
                 }
             } else if (obj == instance->View.ui.btn_reject_stop) {
-                USBSerial.println("Stopping Infusion");
+                lv_label_set_text(instance->View.ui.debug_message, "Infusion Stopped");
+                //USBSerial.println("Stopping Infusion");
                 stop_infusion(current_infusion);
             }
         }

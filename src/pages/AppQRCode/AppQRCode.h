@@ -3,7 +3,6 @@
 
 #include "AppQRCodeView.h"
 #include "AppQRCodeModel.h"
-#include <quirc.h>
 #include "nlohmann/json.hpp"
 
 //#include <Adafruit_MCP3725.h>

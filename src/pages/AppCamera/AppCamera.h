@@ -4,8 +4,12 @@
 #include "AppCameraView.h"
 #include "AppCameraModel.h"
 
-//#include <quirc.h>
-#include <k_quirc.h>
+#if defined(USEKQUIRC)
+//#include <k_quirc.h>
+#include "k_quirc.h"
+#else
+#include <quirc.h>
+#endif
 
 namespace Page {
 
@@ -37,10 +41,17 @@ class AppCamera : public PageBase {
     AppCameraView View;
     AppCameraModel Model;
     lv_timer_t* timer;
+#if defined(USEKQUIRC)
+    k_quirc *qr = nullptr;
+    k_quirc_result_t qr_result;
+    uint16_t   *buf = nullptr;
+#else
     quirc_code code;
     quirc_data data;
     quirc      *qr = nullptr;
-    uint16_t   *img_buffer;
+    uint16_t   *buf = nullptr;
+#endif
+    bool stop_capture = false;
 };
 
 }  // namespace Page

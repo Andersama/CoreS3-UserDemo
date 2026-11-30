@@ -22,6 +22,7 @@ void setup() {
     }
 
     USBSerial.begin(15200);
+    USBSerial.setTxTimeoutMs(4);
     M5.begin();
 
 #if defined(M5CORES3)

@@ -29,6 +29,8 @@ class AppQRCodeView {
 
         lv_obj_t* btn_reject_stop;
         lv_obj_t* btn_reject_stop_label;
+
+        lv_obj_t* debug_message;
     } ui;
 
    private:

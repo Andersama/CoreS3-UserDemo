@@ -1,15 +1,22 @@
 #include "AppCamera.h"
+#if defined(USEKQUIRC)
+//#include <k_quirc.h>
+#include "k_quirc.h"
+#endif
 
 using namespace Page;
 
 AppCamera::AppCamera() : timer(nullptr) {
-    // code = (struct quirc_code *)ps_malloc(sizeof(struct quirc_code));
-    // data = (struct quirc_data *)ps_malloc(sizeof(struct quirc_data));
+
 }
 
 AppCamera::~AppCamera() {
-    quirc_destroy(qr);
-    if (img_buffer) free(img_buffer);
+    #if defined(USEKQUIRC)
+        k_quirc_destroy(qr);
+    #else
+        quirc_destroy(qr);
+    #endif
+    free(buf);
 }
 
 void AppCamera::onCustomAttrConfig() {
@@ -38,6 +45,7 @@ void AppCamera::onViewWillAppear() {
     LV_LOG_USER(__func__);
 
     timer = lv_timer_create(onTimerUpdate, 30, this);
+    stop_capture = false;
 }
 
 void AppCamera::onViewDidAppear() {
@@ -101,14 +109,17 @@ uint8_t grayFromRGB565(uint16_t v) {
     uint32_t g8 = (g6 << 2);
     uint32_t b8 = (b5 << 3);
 
-    const uint32_t r_factor = .299 * 0x100;  // 0x10000;
-    const uint32_t g_factor = .587 * 0x100;  // 0x10000;
-    const uint32_t b_factor = .114 * 0x100;  // 0x10000;
+    const uint32_t r_factor = .299 * 0x10000;  // 0x10000;
+    const uint32_t g_factor = .587 * 0x10000;  // 0x10000;
+    const uint32_t b_factor = .114 * 0x10000;  // 0x10000;
     //
     // uint8_t y = (77u * r8 + 150u * g8 + 29u * b8) >> 8;
-    uint8_t y = ((r_factor * r8) + (g_factor * g8) + (b_factor * b8)) >> 8;
+    uint8_t y = ((r_factor * r8) + (g_factor * g8) + (b_factor * b8)) >> 16;
     // uint32_t grey = (r * 299 + g * 587 + b * 114);
     // grey /= 500;
+
+    //https://stackoverflow.com/questions/5960247/convert-bitmap-array-to-yuv-ycbcr-nv21
+    //uint8_t y = ( (  66 * r8 + 129 * g8 +  25 * b8 + 128) >> 8) +  16;
     return y;
     //(uint16_t)grey;
 }
@@ -129,31 +140,6 @@ uint32_t rgb888fromrgb565(uint16_t v) {
     uint32_t b8 = (b5 << 3);
 
     return r8 << 16 | g8 << 8 | b8;
-}
-
-uint32_t extract_center_gray_square_regionRGB565(uint8_t* image, uint32_t w,
-                                                 uint32_t h, uint8_t* source) {
-    uint64_t min_wh   = w < h ? w : h;
-    uint64_t pixels   = w * h;
-    uint32_t y_offset = (h - min_wh) / 2;
-    uint32_t x_offset = (w - min_wh) / 2;
-    uint32_t out_idx  = 0;
-    for (uint32_t y = 0; y < min_wh; y++) {
-        for (uint32_t x = 0; x < min_wh; x++) {
-            size_t idx = (y + y_offset) * w + (x + x_offset);
-            // y*min_wh+x
-            image[out_idx++] =
-                grayFromRGB565(((uint16_t)source[idx * 2])
-                               << 8 + (uint16_t)source[idx * 2 + 1]);
-        }
-    }
-    /*
-    for (size_t i = 0; i < image_pixels; i++) {
-        image[i] = grayFromRGB565(((uint16_t)source[i*2])<<8 +
-    (uint16_t)source[i*2+1]);
-    }
-    */
-    return out_idx;
 }
 
 void AppCamera::Update() {
@@ -189,109 +175,123 @@ void AppCamera::Update() {
                                (int)image_pixels); //int(Model.fb->len / 2)
                                */
         // M5.Display.endWrite();
+        if (stop_capture) {
+            /* Write out image buffer to screen */
+            M5.Display.startWrite();
+            M5.Display.setAddrWindow(target_x, target_y, fb->width, fb->height);
+
+            M5.Display.writePixels(
+                (uint16_t*)Model.fb->buf,
+                (int)image_pixels);  // int(Model.fb->len / 2)
+            M5.Display.endWrite();
+            goto end_frame;
+        }
 
         /* QR Code Reader */
         if (!qr) {
+            #if defined(USEKQUIRC)
+            qr = k_quirc_new();
+            
+            if (k_quirc_resize(qr, min_wh, min_wh)) {
+                if (USBSerial.availableForWrite()) {
+                    USBSerial.println("Failed to resize k_quirc");
+                }
+            } else {
+                if (USBSerial.availableForWrite()) {
+                    USBSerial.printf("k_quirc initializing with min [w:%d,h:%d]^2",
+                                    Model.fb->width, Model.fb->height);
+                }
+            }
+            #else
             qr = quirc_new();
+            
             if (quirc_resize(qr, min_wh, min_wh)) {
                 USBSerial.println("Failed to resize quirc");
             } else {
                 USBSerial.printf("quirc initializing with min [w:%d,h:%d]^2",
                                  Model.fb->width, Model.fb->height);
             }
-            //img_buffer = (uint16_t*)calloc(2, image_pixels);
+            #endif 
+            if (buf)
+                free(buf);
+            buf = (uint16_t*)ps_malloc(min_wh*min_wh*2);
         }
         int img_w      = min_wh;
         int img_h      = min_wh;
+        #if defined(USEKQUIRC)
+        uint8_t* image = k_quirc_begin(qr, &img_w, &img_h);
+        #else
         uint8_t* image = quirc_begin(qr, &img_w, &img_h);
+        //quirc_set_parameter(qr,lv_slider_get_value(View.ui.k_slider)/1000.0f);
+        #endif        
+        //niblack threshold is
+        //thresh = mean + stddev * static_cast<float>(k);
         if (image) {
-            /*
-            // {scaleX, skewX, transX, skewY, scaleY, transY}
-            float affine[6] = {0.25, 0, 0, 0,  0.25, 0};
-            M5.Display.pushGrayscaleImageAffine(affine, fb->width, fb->height,
-                                                    (uint8_t *)Model.fb->buf,
-                                                    lgfx::v1::grayscale_8bit,
-                                                    TFT_WHITE, TFT_BLACK);
-
-            //auto pc = lgfx::v1::LGFXBase::create_pc_gray(image,
-            lgfx::v1::grayscale_8bit, lgfx::v1::convert_to_rgb888(TFT_WHITE),
-            lgfx::v1::convert_to_rgb888(TFT_BLACK));
-            //CoreS3.Display.pushGrayscaleImageAffine();
-            //M5.Display.pushGrayscaleImageAffine(image,
-            lgfx::v1::grayscale_8bit);
-            */
-            // memcpy(image, Model.fb->buf, Model.fb->len);
-
-            // extract_center_gray_square_regionRGB565(image, width, height,
-            // (uint16_t*)Model.fb->buf);
-            /*
-            for (size_t i = 0; i < image_pixels; i++) {
-                image[i] = grayFromRGB565(((uint16_t)Model.fb->buf[i*2])<<8 +
-            (uint16_t)Model.fb->buf[i*2+1]);
-            }
-            */
-
             uint8_t* source  = Model.fb->buf;
-            uint64_t out_idx = 0;
+
+            /* Grayscale center of image */
             for (uint32_t y = 0; y < min_wh; y++) {
+                /*
                 for (uint32_t x = 0; x < min_wh; x++) {
                     size_t idx = (y + y_offset) * width + (x + x_offset);
                     // y*min_wh+x
                     uint16_t value = (((uint16_t)source[idx * 2])) +
                                      (((uint16_t)source[idx * 2 + 1]) << 8);
-                    // M5.Display.getColorConverter()
-                    // M5.Display.color565();
+                    image[out_idx++] = grayFromRGB565(value);
+                }
+                */
+                //flip
+                for (uint32_t x = 0; x < min_wh; x++) {
+                    size_t idx = (y + y_offset) * width + (x + x_offset);
+                    size_t out_idx = (y * min_wh) + ((min_wh-1)-x);//(y + y_offset) * width + (x + x_offset);
+
+                    // y*min_wh+x
+                    uint16_t value = (((uint16_t)source[idx * 2])) +
+                                     (((uint16_t)source[idx * 2 + 1]) << 8);
                     image[out_idx++] = grayFromRGB565(value);
                 }
             }
-
+            
+            #if defined(USEKQUIRC)
+            k_quirc_end(qr, false);
+            int num_codes = k_quirc_count(qr);
+            uint8_t* qr_image = k_quirc_pixels(qr);
+            #else
+            quirc_end(qr);
+            int num_codes = quirc_count(qr);
+            uint8_t* qr_image = quirc_pixels(qr);
+            #endif
             M5.Display.startWrite();
-            M5.Display.setAddrWindow(target_x, target_y, fb->width, fb->height);
-#if 0
-            for (uint32_t b = 0; b < image_pixels; b++) {
-                //uint8_t y = image[b];
-                //uint32_t rgb888 = rgb888fromrgb565((((uint16_t)Model.fb->buf[b*2]) << 8) + (((uint16_t)Model.fb->buf[b*2+1]) ));
-                //uint32_t rgb888 = M5.Display.color888(0x3,0x7,0xf); //b,r,g ???? r->b, g->r b->g
-                //img_buffer[b] = M5.Display.swap565(255,0,0);
-                    //M5.Display.color24to16(rgb888);
-                //gray565FromRGB565((((uint16_t)Model.fb->buf[b*2]) << 8) + (((uint16_t)Model.fb->buf[b*2+1]) ));//M5.Display.color565(y,y,y);
-                uint16_t value = (((uint16_t)source[b*2])) + (((uint16_t)source[b*2+1]) << 8);
-                uint8_t y = grayFromRGB565(value);
-                img_buffer[b] = M5.Display.swap565(y,y,y);
+            M5.Display.setAddrWindow(target_x + x_offset, target_y + y_offset, min_wh, min_wh);
+            size_t scanned_pixels = min_wh*min_wh;
+            
+            uint16_t region_color = M5.Display.swap565(0,255,255);
+            for (size_t x = 0; x < scanned_pixels; x++) {
+                uint8_t p = qr_image[x];
+                uint8_t l = p == 1 ? 0 : 0xff;
+                buf[x] = (p > 1) ? region_color : M5.Display.swap565(l,l,l);
             }
-#endif
-            /*
-            for (uint32_t y = 0; y < fb->height; y++) {
-                for (uint32_t x = 0; x < fb->width; x++) {
-                    uint8_t y = image[out_idx];
-                    img_buffer[out_idx++] = M5.Display.color565(y,y,y);
-                }
-            }
-            */
-            // M5.Display.writePixels((uint16_t*)image,(int)fb->width);
-            // M5.Display.writePixels(img_buffer,(int)image_pixels);
             M5.Display.writePixels(
-                (uint16_t*)Model.fb->buf,
+                (uint16_t*)buf,
                 (int)image_pixels);  // int(Model.fb->len / 2)
             M5.Display.endWrite();
-
-            quirc_end(qr);
-
-            int num_codes = quirc_count(qr);
+            
             // USBSerial.printf("QRCodes: %d\n", num_codes);
             M5.Display.setColor(M5.Display.color888(255, 255, 0));
             for (int i = 0; i < num_codes; i++) {
                 // M5.Display.setColor(M5.Display.color888(0,255,255));
+                #if defined(USEKQUIRC)
+                k_quirc_error_t err = k_quirc_decode(qr, i, &qr_result);
+                k_quirc_result_t &code = qr_result;
+                k_quirc_data_t   &data = qr_result.data;
+
+                auto line_color = err != K_QUIRC_SUCCESS ? M5.Display.color888(255, 255, 0) : M5.Display.color888(0, 255, 0);
+                #else
                 quirc_extract(qr, i, &code);
                 quirc_decode_error_t err = quirc_decode(&code, &data);
-                if (err == QUIRC_ERROR_DATA_ECC) {
-                    quirc_flip(&code); //exchanges x,y coordinates, rotates -90*
-                    err = quirc_decode(&code, &data);
-                }
-                if (err) {
-                    USBSerial.println(quirc_strerror(err));
-                    continue;
-                }
+
+                auto line_color = err ? M5.Display.color888(255, 255, 0) : M5.Display.color888(0, 255, 0);
+                #endif
 
                 // draw lines around QRCode
                 uint32_t qrcode_tlx = x_offset + target_x;
@@ -300,32 +300,43 @@ void AppCamera::Update() {
                                         qrcode_tly + code.corners[0].y,
                                         qrcode_tlx + code.corners[1].x,
                                         qrcode_tly + code.corners[1].y, 3,
-                                        M5.Display.color888(0, 255, 0));
+                                        line_color);
                 M5.Display.drawWideLine(qrcode_tlx + code.corners[1].x,
                                         qrcode_tly + code.corners[1].y,
                                         qrcode_tlx + code.corners[2].x,
                                         qrcode_tly + code.corners[2].y, 3,
-                                        M5.Display.color888(0, 255, 0));
+                                        line_color);
                 M5.Display.drawWideLine(qrcode_tlx + code.corners[2].x,
                                         qrcode_tly + code.corners[2].y,
                                         qrcode_tlx + code.corners[3].x,
                                         qrcode_tly + code.corners[3].y, 3,
-                                        M5.Display.color888(0, 255, 0));
+                                        line_color);
                 M5.Display.drawWideLine(qrcode_tlx + code.corners[3].x,
                                         qrcode_tly + code.corners[3].y,
                                         qrcode_tlx + code.corners[0].x,
                                         qrcode_tly + code.corners[0].y, 3,
-                                        M5.Display.color888(0, 255, 0));
+                                        line_color);
+
+                #if defined(USEKQUIRC)
+                if (err != K_QUIRC_SUCCESS) {
+                    if (USBSerial.availableForWrite()) {
+                        USBSerial.println(k_quirc_strerror(err));
+                    }
+                    continue;
+                }
+                #else
+                if (err == QUIRC_ERROR_DATA_ECC) {
+                    quirc_flip(&code); //exchanges x,y coordinates, rotates -90*
+                    err = quirc_decode(&code, &data);
+                }
+                if (err) {
+                    USBSerial.println(quirc_strerror(err));
+                    continue;
+                }
+                #endif
 
                 M5.Display.setColor(M5.Display.color888(0, 255, 0));
-                USBSerial.println("Found QRCode!");
-                for (uint32_t p = 0; p < data.payload_len; p++) {
-                    uint8_t payload_byte = data.payload[p];
-                    USBSerial.print("\\u");
-                    USBSerial.print(payload_byte >> 4, HEX);
-                    USBSerial.print(payload_byte & 0xf, HEX);
-                }
-                USBSerial.print('\n');
+                stop_capture = true;
                 lv_event_send(View.ui.qrcode_next, LV_EVENT_CLICKED, NULL);
                 // LV_EVENT_READY
                 break;
@@ -333,38 +344,15 @@ void AppCamera::Update() {
         } else {
             // M5.Display.color888(255,0,0)
             M5.Display.setColor(M5.Display.color888(255, 0, 0));
-            USBSerial.println("No Image!");
+            if (USBSerial.availableForWrite()) {
+                USBSerial.println("No Image!");
+            }
         }
         M5.Display.drawRect(x_offset + target_x, y_offset + target_y, min_wh,
                             min_wh);
     }
+end_frame:
     Model.ReleaseFramebuffer();
-
-    /*
-    uint32_t als_ch0 = Model.GetLTR553AlsCh0Value();
-    uint32_t als_ch1 = Model.GetLTR553AlsCh1Value();
-    uint16_t ps      = Model.GetLTR553PsValue();
-
-    // USBSerial.printf("als ch0: %d, als ch1: %d, ps: %d\r\n", als_ch0,
-    // als_ch1, ps);
-    
-    uint8_t als_num = map(als_ch0, 0, 0x50, 0, 9);
-    uint8_t ps_num  = map(ps, 0, 0x800, 0, 9);
-
-    // USBSerial.printf("als num: %d, ps num: %d\r\n", als_num, ps_num);
-    for (size_t i = 0; i < 8; i++) {
-        lv_obj_add_flag(View.ui.obj_ltr553_als_list[i], LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(View.ui.obj_ltr553_ps_list[i], LV_OBJ_FLAG_HIDDEN);
-    }
-
-    for (size_t i = 0; i < (als_num > 8 ? 8 : als_num); i++) {
-        lv_obj_clear_flag(View.ui.obj_ltr553_als_list[i], LV_OBJ_FLAG_HIDDEN);
-    }
-
-    for (size_t i = 0; i < (ps_num > 8 ? 8 : ps_num); i++) {
-        lv_obj_clear_flag(View.ui.obj_ltr553_ps_list[i], LV_OBJ_FLAG_HIDDEN);
-    }
-    */
 }
 
 void AppCamera::onTimerUpdate(lv_timer_t* timer) {
@@ -396,6 +384,23 @@ void AppCamera::onEvent(lv_event_t* event) {
                 instance->_Manager->Replace("Pages/AppMic");
             } else if (obj == instance->View.ui.qrcode_next) {
                 USBSerial.print("AppCamera -> AppQRCode\r\n");
+
+                #if defined(USEKQUIRC)
+                k_quirc_data_t   &data = instance->qr_result.data;
+                #else
+                quirc_data &data = instance->data;
+                #endif
+                if (USBSerial.availableForWrite()) {
+                    
+                    USBSerial.println("Found QRCode!");
+                    for (uint32_t p = 0; p < data.payload_len; p++) {
+                        uint8_t payload_byte = data.payload[p];
+                        USBSerial.print("\\u");
+                        USBSerial.print(payload_byte >> 4, HEX);
+                        USBSerial.print(payload_byte & 0xf, HEX);
+                    }
+                    USBSerial.print('\n');
+                }
                 /* Make audible beep*/
                 M5.Speaker.playWav(
                     (const uint8_t*)ResourcePool::GetWav("select_0_5s"), ~0u, 1,
@@ -403,9 +408,13 @@ void AppCamera::onEvent(lv_event_t* event) {
 
                 /* copy the payload buffer over */
                 PageBase::Stash_t stash;
+                #if defined(USEKQUIRC)
+                stash.ptr = instance->qr_result.data.payload;
+                stash.size = instance->qr_result.data.payload_len;
+                #else
                 stash.ptr = instance->data.payload;
                 stash.size = instance->data.payload_len;
-
+                #endif
                 instance->_Manager->Replace("Pages/AppQRCode", &stash);
             }
         }

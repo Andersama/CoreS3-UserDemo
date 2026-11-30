@@ -62,6 +62,21 @@ void AppCameraView::Create(lv_obj_t* root) {
     lv_obj_remove_style_all(ui.btn_top_center);
     lv_obj_set_size(ui.btn_top_center, 170, 68);
     lv_obj_align(ui.btn_top_center, LV_ALIGN_TOP_MID, 0, 0);
+    /*
+    ui.k_slider = lv_slider_create(root);
+    lv_obj_set_size(ui.k_slider, lv_pct(90), 20);
+    lv_slider_set_mode(ui.k_slider, LV_SLIDER_MODE_SYMMETRICAL);
+    lv_slider_set_range(ui.k_slider, 0, 2000);
+    //lv_slider_set_left_value()
+    //lv_slider_set_min_value(ui.k_slider, -100);
+    //lv_slider_set_max_value(ui.k_slider, 100);
+    lv_slider_set_value(ui.k_slider, 45, lv_anim_enable_t{LV_ANIM_OFF});
+    lv_obj_align(ui.k_slider, LV_ALIGN_TOP_MID, 0, 70);
+    */
+    //lv_obj_t * label_2 = lv_label_create(ui.k_slider);
+    //lv_obj_set_align(label_2, LV_ALIGN_CENTER);
+    //lv_label_set_text(label_2, "Symmetrical");
+    //lv_obj_set_style_text_color(label_2, TEXT_COLOR, 0);
 
     // lv_obj_set_style_border_color(ui.btn_top_center, lv_color_hex(0xff00ff), 0);
     // lv_obj_set_style_border_side(ui.btn_top_center, LV_BORDER_SIDE_FULL, 0);
