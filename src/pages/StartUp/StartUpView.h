@@ -14,8 +14,8 @@ class StartUpView {
     struct {
     #if defined(M5CORES3)
         lv_obj_t* img_s3_text;
-        lv_obj_t* img_core_text;
-        lv_obj_t* img_cores3_diagram;
+//        lv_obj_t* img_core_text;
+//        lv_obj_t* img_cores3_diagram;
     #elif defined(M5CORES3SE)
         lv_obj_t* img_s3_text_se;
         lv_obj_t* img_core_text_se;

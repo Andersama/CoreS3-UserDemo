@@ -69,7 +69,7 @@ void StartUp::Update() {
     }
 #if defined(M5CORES3)
     if (count > 50) {
-        lv_obj_clear_flag(View.ui.img_cores3_diagram, LV_OBJ_FLAG_HIDDEN);
+        //lv_obj_clear_flag(View.ui.img_cores3_diagram, LV_OBJ_FLAG_HIDDEN);
     }
 #elif defined(M5CORES3SE)
     if (count > 50) {
