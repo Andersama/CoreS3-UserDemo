@@ -4231,7 +4231,7 @@ bool set_dac_voltage(uint16_t output, bool write_eeprom = false) {
 
 /* TODO: Retry setting voltage in event of failure */
 bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
-                      bool hp_ref = false, bool set_eeprom = false) {
+                      bool hp_ref = true, bool set_eeprom = false) {
     
     if (voltage > d.high_voltage || std::isnan(voltage)) {
         USBSerial.printf("Cannot set voltage to %f > high limit %f\n", voltage, d.high_voltage);
