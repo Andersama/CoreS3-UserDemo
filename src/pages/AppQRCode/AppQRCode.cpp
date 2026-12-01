@@ -4199,40 +4199,27 @@ bool set_dac_voltage(uint16_t output, bool write_eeprom = false) {
     // #define MCP4725_CMD_WRITEDACEEPROM (0x60) ///< Writes data to the DAC and
     // the EEPROM (persisting the assigned
     ///< value after reset)
-    bool addrs[120];
     M5.Ex_I2C.begin(EXT_I2C_PORT, PORTA_PIN_1, PORTA_PIN_0);
-    // dac.begin(0x62,Wire);
-    M5.Ex_I2C.scanID(addrs);
-    if (addrs[0x62]) {
-        //USBSerial.println("DAC connected");
-        // Found a device on 0x62, port A
-        uint8_t packet[3];
-        if (write_eeprom) {
-            packet[0] = 0x60;  // MCP4725_CMD_WRITEDACEEPROM;
-        } else {
-            packet[0] = 0x40;  // MCP4725_CMD_WRITEDAC;
-        }
-        // MCP4725 uses 4096 potential values -> 12 bits
-        // Upper data bits (D11.D10.D9.D8.D7.D6.D5.D4)
-        packet[1] = output / 16;  // lop off 4 bits
-        // Lower data bits (D3.D2.D1.D0.x.x.x.x)
-        packet[2] = (output % 16)
-                    << 4;  // place those lower data bits in second byte
-        //M5.Ex_I2C.restart(0x62,false,40000);
-        bool started = M5.Ex_I2C.start(0x62,false,40000);
-        bool result = M5.Ex_I2C.write(packet, 3);
-        bool stopped = M5.Ex_I2C.stop();
-        
-        // M5.Ex_I2C.release();
-        bool restart = M5.Ex_I2C.start(0x62,false,100000) && M5.Ex_I2C.stop();
 
-        //USBSerial.printf("Condition: [%d %d %d %d]", (int)started, (int)result, (int)stopped, (int)restart);
-        return result;
-    } else {
-        //USBSerial.println("DAC disconnected");
-    }
+    uint8_t packet[3];
+
+    packet[0] = 0x40 + (write_eeprom) * 0x20;  // MCP4725_CMD_WRITEDAC;
+    // MCP4725 uses 4096 potential values -> 12 bits
+    // Upper data bits (D11.D10.D9.D8.D7.D6.D5.D4)
+    packet[1] = output / 16;  // lop off 4 bits
+    // Lower data bits (D3.D2.D1.D0.x.x.x.x)
+    packet[2] = (output % 16)
+                << 4;  // place those lower data bits in second byte
+    //M5.Ex_I2C.restart(0x62,false,40000);
+    bool started = M5.Ex_I2C.start(0x62,false,40000);
+    bool result = M5.Ex_I2C.write(packet, 3);
+    bool stopped = M5.Ex_I2C.stop();
+    
     // M5.Ex_I2C.release();
-    return false;
+    bool restart = M5.Ex_I2C.start(0x62,false,100000) && M5.Ex_I2C.stop();
+
+    USBSerial.printf("Condition: [%d %d %d %d]", (int)started, (int)result, (int)stopped, (int)restart);
+    return result;
 }
 
 /* TODO: Retry setting voltage in event of failure */
