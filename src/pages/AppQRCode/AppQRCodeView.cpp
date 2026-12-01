@@ -55,6 +55,14 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_label_set_long_mode(ui.concentration, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_set_style_text_align(ui.concentration, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(ui.concentration, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+
+    //vertical_position += vertical_spacing;
+    ui.total_time = lv_label_create(root);
+    lv_obj_set_width(ui.total_time, 320);
+    //lv_label_set_text_static(ui.medication_name, "");
+    lv_label_set_long_mode(ui.total_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
+    lv_obj_set_style_text_align(ui.total_time, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(ui.total_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position+14);
     
     vertical_position += vertical_spacing;
     ui.volume = lv_label_create(root);
@@ -71,14 +79,14 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_label_set_text(ui.debug_message, "");
     
     vertical_position += vertical_spacing;
-    ui.total_time = lv_label_create(root);
-    lv_obj_set_width(ui.total_time, 320);
+    ui.running_time = lv_label_create(root);
+    lv_obj_set_width(ui.running_time, 320);
     //lv_label_set_text_static(ui.medication_name, "");
-    lv_label_set_long_mode(ui.total_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_set_style_text_align(ui.total_time, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_align(ui.total_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+    lv_label_set_long_mode(ui.running_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
+    lv_obj_set_style_text_align(ui.running_time, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_align(ui.running_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
 
-    lv_obj_add_style(ui.total_time,&st,LV_PART_MAIN);
+    lv_obj_add_style(ui.running_time,&st,LV_PART_MAIN);
 
     vertical_position += vertical_spacing;
     ui.remaining_time = lv_label_create(root);

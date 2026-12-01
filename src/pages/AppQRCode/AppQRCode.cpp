@@ -4139,23 +4139,28 @@ float lps_to_lphr(float lps) {
 void serialize_infusion_plan(infusion& infu) {
     const char* strs[] = {"zero", "slow",       "exact",   "possible",
                           "fast", "impossible", "unknown?"};
-    //USBSerial.println("----Infusion Plan----");
-    //USBSerial.println(infu.medication.c_str());
-    //USBSerial.printf("Concentration: %f\n", infu.concentration);
-    //USBSerial.printf("Volume       : %f mL\n", infu.plan.target_rate.liters * 1000.0f);
-    //USBSerial.printf("Time         : %f hr\n", infu.total_time_milliseconds / float(3600 * 1000));
-
+    bool can_log = USBSerial.availableForWrite();
     float tf = infu.plan.target_rate.liters / infu.plan.target_rate.seconds;
     float tf_mlpm = lps_to_mlpm(tf);
-    //USBSerial.printf("Flow Rate    : %f mL/min\n", tf_mlpm);
 
-    //USBSerial.print("Planned      :\n");
+    if (can_log) {
+        USBSerial.println("----Infusion Plan----");
+        USBSerial.println(infu.medication.c_str());
+        USBSerial.printf("Concentration: %f\n", infu.concentration);
+        USBSerial.printf("Volume       : %f mL\n", infu.plan.target_rate.liters * 1000.0f);
+        USBSerial.printf("Time         : %f hr\n", infu.total_time_milliseconds / float(3600 * 1000));
+        USBSerial.printf("Remaining    : %f hr\n", infu.remaining_time_milliseconds / float(3600 * 1000));
+
+        USBSerial.printf("Flow Rate    : %f mL/min\n", tf_mlpm);
+        USBSerial.print("Planned      :\n");
+    }
     uint32_t first_stage_idx = infu.plan.planned_indexs[0];
     if (first_stage_idx < infu.plan.device_options.count) {
         float f1      = infu.plan.device_options.rates[first_stage_idx].liters /
                         infu.plan.device_options.rates[first_stage_idx].seconds;
         float f1_mlpm = lps_to_mlpm(f1);
-        //USBSerial.printf("    Stage    : %f mL/min for %f s [%d]\n", f1_mlpm, infu.plan.planned_times[0], first_stage_idx);
+        if (can_log)
+            USBSerial.printf("    Stage    : %f mL/min for %f s [%d]\n", f1_mlpm, infu.plan.planned_times[0], first_stage_idx);
     }
 
     uint32_t second_stage_idx = infu.plan.planned_indexs[1];
@@ -4163,10 +4168,12 @@ void serialize_infusion_plan(infusion& infu) {
         float f2 = infu.plan.device_options.rates[second_stage_idx].liters /
                    infu.plan.device_options.rates[second_stage_idx].seconds;
         float f2_mlpm = lps_to_mlpm(f2);
-        //USBSerial.printf("    Stage    : %f mL/min for %f s [%d]\n", f2_mlpm, infu.plan.planned_times[1], second_stage_idx);
+        if(can_log)
+            USBSerial.printf("    Stage    : %f mL/min for %f s [%d]\n", f2_mlpm, infu.plan.planned_times[1], second_stage_idx);
     }
 
-    //USBSerial.printf("Status?      : %s\n", strs[infu.plan.rate_flag <= qvpump::impossible ? infu.plan.rate_flag : qvpump::impossible + 1]);
+    if (can_log)
+        USBSerial.printf("Status?      : %s\n", strs[infu.plan.rate_flag <= qvpump::impossible ? infu.plan.rate_flag : qvpump::impossible + 1]);
 }
 
 /* Configuration of pump, set these to values which properly represent the
@@ -4336,6 +4343,15 @@ void resume_infusion(infusion& infu) {
     serialize_infusion_plan(infu);
 }
 
+float infusion_total_running_time(const infusion& infu) {
+    /* Calculate total time and store to millisecond precision */
+    float seconds = 0.0f;
+    for (uint32_t i = 0; i < qvpump::infusion_rate_count; i++) {
+        seconds += infu.plan.planned_times[i];
+    }
+    return seconds;
+}
+
 void start_infusion(infusion& infu) {
     serialize_infusion_plan(infu);
     switch (infu.plan.rate_flag) {
@@ -4360,32 +4376,35 @@ void start_infusion(infusion& infu) {
     }
 
     /* Calculate total time and store to millisecond precision */
-    float seconds = 0.0f;
-    for (uint32_t i = 0; i < qvpump::infusion_rate_count; i++) {
-        seconds += infu.plan.planned_times[i];
-    }
+    float seconds = infusion_total_running_time(infu);
 
     /* Status flag indicates which stage of the infusion plan we're on, 0 is
      * off*, 1 is the first stage etc... */
-    infu.status_flag = 1;
+    uint32_t status = infu.status_flag;
+
     /* Set overall timers */
     infu.total_time_milliseconds     = seconds * 1000.0f;
     infu.remaining_time_milliseconds = infu.total_time_milliseconds;
+
+    infu.status_flag = 1;
     /* Call the timer's millis() function for a starting point */
     infu.timer.since_last_millis();
     /* Set the DAC's voltage using the plan, we do not save values to eeprom
      * (DAC has memory that restores on reboot (potentially useful for resuming
      * operation))*/
-    set_safe_drive(infu.plan.planned_indexs[infu.status_flag - 1]);
+    if(set_safe_drive(infu.plan.planned_indexs[infu.status_flag - 1]))
+        infu.status_flag = status;
+
+    serialize_infusion_plan(infu);
 }
 
 void step_infusion(infusion& infu) {
-    if (infu.status_flag > 0) {
+    if (infu.status_flag > 0 && infu.status_flag <= qvpump::infusion_rate_count) {
         /* Count down timer, get time since last step / start */
         auto delta = infu.timer.since_last_millis();
         if (delta > infu.remaining_time_milliseconds) {
-            infu.status_flag                 = qvpump::infusion_rate_count + 1;
-            infu.remaining_time_milliseconds = 0;
+            //infu.status_flag                 = qvpump::infusion_rate_count + 1;
+            //infu.remaining_time_milliseconds = 0;
             stop_infusion(infu);
             return;
         } else {
@@ -4406,13 +4425,15 @@ void step_infusion(infusion& infu) {
 
         /* Check if we've passed the current stage */
         if (time_spent_ms >= (seconds * 1000.f)) {
+            uint32_t status = infu.status_flag;
             infu.status_flag += 1;
             if (infu.status_flag > qvpump::infusion_rate_count) {
                 infu.remaining_time_milliseconds = 0;
                 stop_infusion(infu);
                 return;
             }
-            set_safe_drive(infu.plan.planned_indexs[infu.status_flag - 1]);
+            if(!set_safe_drive(infu.plan.planned_indexs[infu.status_flag - 1]))
+                infu.status_flag = status;
         }
     }
 }
@@ -4447,6 +4468,7 @@ void AppQRCode::onViewLoad() {
     lv_label_set_text(View.ui.concentration, "Concentration");
     lv_label_set_text(View.ui.volume, "Volume");
     lv_label_set_text(View.ui.total_time, "hh:mm:ss");
+    lv_label_set_text(View.ui.running_time, "hh:mm:ss");
     lv_label_set_text(View.ui.remaining_time, "hh:mm:ss");
 
     AttachEvent(_root);
@@ -4502,7 +4524,7 @@ void AppQRCode::onViewWillAppear() {
                 //USBSerial.println("Message recognized");
                 //USBSerial.flush();
                 // std::string medication_name;
-                std::string s;
+                std::string &s = update_scratch_buffer;
                 float f;
                 double d;
                 int64_t i64;
@@ -4608,31 +4630,54 @@ void AppQRCode::onViewWillAppear() {
                 if (hours) {
                     if (hours > 9) {
                         if (hours > 99) {
-                            s.append("+99:");
+                            s.append("99");
                         } else {
                             s.push_back(char(hours / 10) + '0');
                             s.push_back(char(hours % 10) + '0');
-                            s.push_back(':');
                         }
                     } else {
-                        s.append("_");
+                        s.append("0");
                         s.push_back((char)hours + '0');
-                        s.append(":");
                     }
                 }
-
-                lv_label_set_text_fmt(View.ui.total_time, "%02d:%02d:%02d",
-                                      hours, minutes, seconds);
-                lv_label_set_text_fmt(View.ui.remaining_time, "%02d:%02d:%02d",
-                                      hours, minutes, seconds);
+                /* Set from the label */
+                lv_label_set_text_fmt(View.ui.total_time, "%s:%02d:%02d",
+                                      s.c_str(), minutes, seconds);
 
                 //USBSerial.printf("%d (ml) over %d (s)\n", (int)(target_rate.liters * 1000.0), (int)target_rate.seconds);
-                next_infusion.total_time_milliseconds =
-                    target_rate.seconds * 1000.0;
-                next_infusion.remaining_time_milliseconds =
-                    next_infusion.total_time_milliseconds;
                 next_infusion.plan =
                     qvpump::create_infusion_plan(target_rate, device_rates);
+                
+                f = infusion_total_running_time(next_infusion);
+                next_infusion.total_time_milliseconds = f * 1000.0f;
+                next_infusion.remaining_time_milliseconds =
+                    next_infusion.total_time_milliseconds;
+
+                seconds = f;
+                minutes = seconds / 60;
+                seconds = seconds % 60;
+                hours   = minutes / 60;
+                minutes = minutes % 60;
+                s.clear();
+                if (hours) {
+                    if (hours > 9) {
+                        if (hours > 99) {
+                            s.append("99");
+                        } else {
+                            s.push_back(char(hours / 10) + '0');
+                            s.push_back(char(hours % 10) + '0');
+                        }
+                    } else {
+                        s.append("0");
+                        s.push_back((char)hours + '0');
+                    }
+                }
+                
+                
+                lv_label_set_text_fmt(View.ui.running_time, "%s:%02d:%02d",
+                                      s.c_str(), minutes, seconds);
+                lv_label_set_text_fmt(View.ui.remaining_time, "%s:%02d:%02d",
+                                      s.c_str(), minutes, seconds);
                 // next_infusion
             } else {
                 //USBSerial.println("Message unrecognized");
@@ -4719,6 +4764,28 @@ void AppQRCode::Update() {
         if (hours) {
             if (hours > 9) {
                 if (hours > 99) {
+                    update_scratch_buffer.append("99");
+                } else {
+                    update_scratch_buffer.push_back(char(hours / 10) + '0');
+                    update_scratch_buffer.push_back(char(hours % 10) + '0');
+                }
+            } else {
+                update_scratch_buffer.append("0");
+                update_scratch_buffer.push_back((char)hours + '0');
+            }
+        }
+        lv_label_set_text_fmt(View.ui.remaining_time, "%s:%02d:%02d", update_scratch_buffer.c_str(),
+                              minutes, seconds);
+        /*
+        seconds = current_infusion.total_time_milliseconds / 1000;
+        minutes = seconds / 60;
+        seconds = seconds % 60;
+        hours   = minutes / 60;
+        minutes = minutes % 60;
+        update_scratch_buffer.clear();
+        if (hours) {
+            if (hours > 9) {
+                if (hours > 99) {
                     update_scratch_buffer.append("+99:");
                 } else {
                     update_scratch_buffer.push_back(char(hours / 10) + '0');
@@ -4726,17 +4793,14 @@ void AppQRCode::Update() {
                     update_scratch_buffer.push_back(':');
                 }
             } else {
-                update_scratch_buffer.append("_");
+                update_scratch_buffer.append(" ");
                 update_scratch_buffer.push_back((char)hours + '0');
                 update_scratch_buffer.append(":");
             }
         }
-        /*
-        lv_label_set_text_fmt(View.ui.total_time, "%02d:%02d:%02d",
-                                hours, minutes, seconds);
-                                */
-        lv_label_set_text_fmt(View.ui.remaining_time, "%02d:%02d:%02d", hours,
-                              minutes, seconds);
+        lv_label_set_text_fmt(View.ui.total_time, "%s:%02d:%02d",
+                                update_scratch_buffer.c_str(), minutes, seconds);    
+        */              
     }
     /*
     lv_label_set_text_fmt(View.ui.labelTick, "tick = %d save = %d",
@@ -4791,7 +4855,7 @@ void AppQRCode::onEvent(lv_event_t* event) {
                     }
                 } else {
                     // start_infusion(current_infusion);
-                    lv_label_set_text(instance->View.ui.debug_message, "Can't start infusion if one is already in progress");
+                    lv_label_set_text(instance->View.ui.debug_message, "Infusion already in progress");
                     //USBSerial.println("Cannot start an infusion while another is running!");
                 }
             } else if (obj == instance->View.ui.btn_reject_stop) {

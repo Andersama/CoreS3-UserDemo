@@ -22,6 +22,8 @@ class AppQRCodeView {
         lv_obj_t* concentration;
         lv_obj_t* volume;
         lv_obj_t* total_time;
+
+        lv_obj_t* running_time;
         lv_obj_t* remaining_time;
 
         lv_obj_t* btn_confirm_start;
