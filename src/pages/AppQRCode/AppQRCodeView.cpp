@@ -5,6 +5,7 @@
 using namespace Page;
 
 static lv_style_t style_cancel_button;
+//static lv_style_t style_prime_button;
 
 void AppQRCodeView::Create(lv_obj_t* root) {
     /* Copy the top of the camera button app */
@@ -16,6 +17,7 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_imgbtn_set_src(ui.imgbtn_home, LV_IMGBTN_STATE_RELEASED, NULL, ResourcePool::GetImage("home_r"), NULL);
     lv_imgbtn_set_src(ui.imgbtn_home, LV_IMGBTN_STATE_PRESSED, NULL, ResourcePool::GetImage("home_p"), NULL);
     lv_obj_align(ui.imgbtn_home, LV_ALIGN_TOP_LEFT, 0, 0);
+     //;
 
     ui.imgbtn_next = lv_imgbtn_create(root);
     lv_obj_set_size(ui.imgbtn_next, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -39,6 +41,12 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_label_set_long_mode(ui.medication_name, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_set_style_text_align(ui.medication_name, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(ui.medication_name, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+    //lv_style_set_text_font()
+    static lv_style_t st;
+    lv_style_init(&st);
+    //auto font_ptr = ResourcePool::GetFont("alibaba_pht_26");
+    lv_style_set_text_font(&st,&lv_font_montserrat_22);//LV_FONT_MONTSERRAT_34 &lv_font_montserrat_22
+    lv_obj_add_style(ui.medication_name,&st,LV_PART_MAIN);
 
     vertical_position += vertical_spacing;
     ui.concentration = lv_label_create(root);
@@ -55,6 +63,12 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_label_set_long_mode(ui.volume, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_align(ui.volume, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
     lv_obj_set_style_text_align(ui.volume, LV_TEXT_ALIGN_CENTER, 0);
+
+    ui.debug_message = lv_label_create(root);
+    lv_obj_align(ui.debug_message, LV_ALIGN_TOP_MID, horizontal_position, vertical_position+(vertical_spacing/2));
+    lv_label_set_long_mode(ui.debug_message, LV_LABEL_LONG_SCROLL_CIRCULAR);
+    lv_obj_set_style_text_align(ui.debug_message, LV_TEXT_ALIGN_LEFT, 0);
+    lv_label_set_text(ui.debug_message, "");
     
     vertical_position += vertical_spacing;
     ui.total_time = lv_label_create(root);
@@ -64,20 +78,17 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_obj_set_style_text_align(ui.total_time, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_align(ui.total_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
 
-    vertical_position += vertical_spacing/2;
-    ui.debug_message = lv_label_create(root);
-    lv_obj_align(ui.debug_message, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
-    lv_label_set_long_mode(ui.debug_message, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_set_style_text_align(ui.debug_message, LV_TEXT_ALIGN_CENTER, 0);
-    lv_label_set_text(ui.debug_message, "");
-    
-    vertical_position += vertical_spacing/2;
+    lv_obj_add_style(ui.total_time,&st,LV_PART_MAIN);
+
+    vertical_position += vertical_spacing;
     ui.remaining_time = lv_label_create(root);
     lv_obj_set_width(ui.remaining_time, 320);
     //lv_label_set_text_static(ui.medication_name, "");
     lv_label_set_long_mode(ui.remaining_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_set_style_text_align(ui.remaining_time, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_align(ui.remaining_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+
+    lv_obj_add_style(ui.remaining_time,&st,LV_PART_MAIN);
 
     ui.btn_confirm_start = lv_btn_create(root);
     lv_obj_set_width(ui.btn_confirm_start, 100);
@@ -100,6 +111,19 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     ui.btn_reject_stop_label = lv_label_create(ui.btn_reject_stop);
     lv_obj_set_align(ui.btn_reject_stop_label, LV_ALIGN_CENTER);
     lv_label_set_text(ui.btn_reject_stop_label, "Cancel");
+    /*
+    ui.btn_prime = lv_btn_create(root);
+    lv_obj_set_width(ui.btn_prime, 100);
+    lv_obj_align(ui.btn_prime, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_style_radius(ui.btn_prime, lv_coord_t{}, lv_style_selector_t{});
+    lv_style_set_bg_color(&style_cancel_button, lv_color_hex(0x2a9c52)); //verimed checkmark green
+    lv_obj_add_style(ui.btn_prime, &style_cancel_button, 0);
+    lv_obj_add_style(ui.btn_prime, &style_cancel_button, LV_STATE_PRESSED);
+
+    ui.btn_prime_label = lv_label_create(ui.btn_prime);
+    lv_obj_set_align(ui.btn_prime_label, LV_ALIGN_CENTER);
+    lv_label_set_text(ui.btn_prime_label, "Prime");
+    */
 
 }
 

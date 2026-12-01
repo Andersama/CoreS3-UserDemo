@@ -27,6 +27,9 @@ class AppQRCodeView {
         lv_obj_t* btn_confirm_start;
         lv_obj_t* btn_confirm_start_label;
 
+        lv_obj_t* btn_prime;
+        lv_obj_t* btn_prime_label;
+
         lv_obj_t* btn_reject_stop;
         lv_obj_t* btn_reject_stop_label;
 

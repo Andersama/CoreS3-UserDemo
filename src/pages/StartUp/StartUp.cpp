@@ -107,7 +107,7 @@ void StartUp::onEvent(lv_event_t* event) {
 #endif
             M5.Speaker.playWav(
                 (const uint8_t*)ResourcePool::GetWav("select_0_5s"), ~0u, 1, 1);
-            instance->_Manager->Replace("Pages/HomeMenu");
+            instance->_Manager->Replace("Pages/AppCamera");
         }
     }
 }
