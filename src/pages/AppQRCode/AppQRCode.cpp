@@ -4227,7 +4227,7 @@ bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
                       bool hp_ref = false, bool set_eeprom = false) {
     
     if (voltage > d.high_voltage || std::isnan(voltage)) {
-        //USBSerial.printf("Cannot set voltage to %f > high limit %f\n", voltage, d.high_voltage);
+        USBSerial.printf("Cannot set voltage to %f > high limit %f\n", voltage, d.high_voltage);
         return false;
     }
     // special case 0.0f is always ok (turn off)
@@ -4235,7 +4235,7 @@ bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
         return set_dac_voltage(0, set_eeprom);
     }
     if (voltage < d.low_voltage) {
-        //USBSerial.printf("Cannot set voltage to %f < low limit %f\n", voltage, d.low_voltage);
+        USBSerial.printf("Cannot set voltage to %f < low limit %f\n", voltage, d.low_voltage);
         return false;
     }
     // determine safe limits
@@ -4258,24 +4258,21 @@ bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
                              float(d.dac_high_input_option) *
                              d.high_input_ref_voltage;
         if (drive_option > hp_drive_upper_limit) {
-            /*USBSerial.printf(
+            USBSerial.printf(
                 "Cannot set voltage to (%f,%f) v signal %d > (safe) high limit "
                 "%d/%d (%f%%)\n",
                 low_voltage, high_voltage, drive_option, hp_drive_upper_limit,
                 d.dac_high_input_option,
                 float(hp_drive_upper_limit) * 100.0f /
                     float(d.dac_high_input_option));
-                    */
         } else {
-            /*
-            //USBSerial.printf(
+            USBSerial.printf(
                 "Cannot set voltage to (%f,%f) v signal %d < (safe) low limit "
                 "%d/%d (%f%%)\n",
                 low_voltage, high_voltage, drive_option, lp_drive_lower_limit,
                 d.dac_high_input_option,
                 float(lp_drive_lower_limit) * 100.0f /
                     float(d.dac_high_input_option));
-                    */
         }
         return false;
     }
@@ -4285,13 +4282,13 @@ bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
 bool set_safe_drive(uint32_t option, pump_driver_details d = pump_details,
                     bool set_eeprom = false) {
     if (option > d.dac_high_input_option) {
-        //USBSerial.printf("Cannot set input %d > high limit %d\n", option, d.dac_high_input_option);
+        USBSerial.printf("Cannot set input %d > high limit %d\n", option, d.dac_high_input_option);
         return false;
     }
     // special case 0 is always ok (turn off)
     if (option <= 0) {
         bool result = set_dac_voltage(0, set_eeprom);
-        //USBSerial.printf("set_safe_drive(%d,%d) returned %d\n", (int)0, (int)set_eeprom, (int)result);
+        USBSerial.printf("set_safe_drive(%d,%d) returned %d\n", (int)0, (int)set_eeprom, (int)result);
         return result;
     }
     // determine safe limits
@@ -4305,30 +4302,26 @@ bool set_safe_drive(uint32_t option, pump_driver_details d = pump_details,
         float high_voltage = float(option) / float(d.dac_high_input_option) *
                              d.high_input_ref_voltage;
         if (option > hp_drive_upper_limit) {
-            /*
-            //USBSerial.printf(
+            USBSerial.printf(
                 "Cannot set voltage to (%f,%f) v signal %d > (safe) high limit "
                 "%d/%d (%f%%)\n",
                 low_voltage, high_voltage, option, hp_drive_upper_limit,
                 d.dac_high_input_option,
                 float(hp_drive_upper_limit) * 100.0f /
                     float(d.dac_high_input_option));
-                    */
         } else {
-            /*
-            //USBSerial.printf(
+            USBSerial.printf(
                 "Cannot set voltage to (%f,%f) v signal %d < (safe) low limit "
                 "%d/%d (%f%%)\n",
                 low_voltage, high_voltage, option, lp_drive_lower_limit,
                 d.dac_high_input_option,
                 float(lp_drive_lower_limit) * 100.0f /
                     float(d.dac_high_input_option));
-                    */
         }
         return false;
     }
     bool result = set_dac_voltage(option, set_eeprom);
-    //USBSerial.printf("set_safe_drive(%d,%d) returned %d\n", (int)option, (int)set_eeprom, (int)result);
+    USBSerial.printf("set_safe_drive(%d,%d) returned %d\n", (int)option, (int)set_eeprom, (int)result);
     return result;
 }
 
