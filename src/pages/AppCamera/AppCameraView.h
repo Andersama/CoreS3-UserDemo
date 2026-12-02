@@ -12,7 +12,7 @@ class AppCameraView {
 
    public:
     struct {
-        lv_obj_t* img_bg;
+        //lv_obj_t* img_bg;
         lv_obj_t* imgbtn_home;
         lv_obj_t* imgbtn_next;
         lv_obj_t* btn_top_center;

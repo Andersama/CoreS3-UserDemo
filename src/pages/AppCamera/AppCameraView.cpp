@@ -5,20 +5,22 @@
 using namespace Page;
 
 void AppCameraView::Create(lv_obj_t* root) {
-    ui.img_bg = lv_img_create(root);
-    lv_img_set_src(ui.img_bg, ResourcePool::GetImage("app_camera"));
+    //ui.img_bg = lv_img_create(root);
+    //lv_img_set_src(ui.img_bg, ResourcePool::GetImage("app_camera"));
 
     ui.imgbtn_home = lv_imgbtn_create(root);
     lv_obj_set_size(ui.imgbtn_home, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_imgbtn_set_src(ui.imgbtn_home, LV_IMGBTN_STATE_RELEASED, NULL, ResourcePool::GetImage("home_r"), NULL);
     lv_imgbtn_set_src(ui.imgbtn_home, LV_IMGBTN_STATE_PRESSED, NULL, ResourcePool::GetImage("home_p"), NULL);
     lv_obj_align(ui.imgbtn_home, LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_obj_add_flag(ui.imgbtn_home, LV_OBJ_FLAG_HIDDEN);
 
     ui.imgbtn_next = lv_imgbtn_create(root);
     lv_obj_set_size(ui.imgbtn_next, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_imgbtn_set_src(ui.imgbtn_next, LV_IMGBTN_STATE_RELEASED, NULL, ResourcePool::GetImage("next_r"), NULL);
     lv_imgbtn_set_src(ui.imgbtn_next, LV_IMGBTN_STATE_PRESSED, NULL, ResourcePool::GetImage("next_p"), NULL);
     lv_obj_align(ui.imgbtn_next, LV_ALIGN_TOP_RIGHT, 5, 0);
+    lv_obj_add_flag(ui.imgbtn_next, LV_OBJ_FLAG_HIDDEN);
 
     // Just a placeholder for events
     ui.qrcode_next = lv_btn_create(root);

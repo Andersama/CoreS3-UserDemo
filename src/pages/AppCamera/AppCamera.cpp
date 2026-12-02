@@ -151,7 +151,7 @@ void AppCamera::Update() {
         uint32_t y_offset       = (height - min_wh) / 2;
         uint32_t x_offset       = (width - min_wh) / 2;
         const uint32_t target_x = 0;//25;  // 0;
-        const uint32_t target_y = 68;//90;  // 68;
+        const uint32_t target_y = 0;//90;  // 68;
 
         size_t image_pixels = width * height;
         // {scaleX, skewX, transX, skewY, scaleY, transY}
@@ -175,15 +175,16 @@ void AppCamera::Update() {
                                (int)image_pixels); //int(Model.fb->len / 2)
                                */
         // M5.Display.endWrite();
+        //memcpy(,Model.fb->buf,image_pixels*2);
+
         if (stop_capture) {
-            /* Write out image buffer to screen */
             M5.Display.startWrite();
             M5.Display.setAddrWindow(target_x, target_y, fb->width, fb->height);
-
             M5.Display.writePixels(
                 (uint16_t*)Model.fb->buf,
-                (int)image_pixels);  // int(Model.fb->len / 2)
+                (int)image_pixels);
             M5.Display.endWrite();
+
             goto end_frame;
         }
 
@@ -261,21 +262,60 @@ void AppCamera::Update() {
             int num_codes = quirc_count(qr);
             uint8_t* qr_image = quirc_pixels(qr);
             #endif
-            M5.Display.startWrite();
-            M5.Display.setAddrWindow(target_x + x_offset, target_y + y_offset, min_wh, min_wh);
-            size_t scanned_pixels = min_wh*min_wh;
             
+            size_t scanned_pixels = min_wh*min_wh;
             uint16_t region_color = M5.Display.swap565(0,255,255);
+            for (size_t y = 0; y < min_wh; y++) {
+                uint32_t m_ = min_wh-1;
+                uint8_t *row = qr_image + y*min_wh;
+                for (size_t x = 0; x < min_wh; x++) {
+                    uint8_t p = row[m_ - x];
+                    uint8_t l = p == 1 ? 0 : 0xff;
+                    buf[y*min_wh+x] = (p > 1) ? region_color : M5.Display.swap565(l,l,l);
+                }
+            }
+            #if 0
+            /*
             for (size_t x = 0; x < scanned_pixels; x++) {
                 uint8_t p = qr_image[x];
                 uint8_t l = p == 1 ? 0 : 0xff;
                 buf[x] = (p > 1) ? region_color : M5.Display.swap565(l,l,l);
             }
+            */
+           
+            M5.Display.startWrite();
+            M5.Display.setAddrWindow(target_x + x_offset, target_y + y_offset, min_wh, min_wh);
             M5.Display.writePixels(
                 (uint16_t*)buf,
                 (int)image_pixels);  // int(Model.fb->len / 2)
             M5.Display.endWrite();
-            
+            #endif
+            #if 1
+            M5.Display.startWrite();
+            M5.Display.setAddrWindow(target_x, target_y, fb->width, fb->height);
+            for (size_t y = 0; y < height; y++) {
+                uint32_t left_full_screen_offset = y*width;
+                uint32_t right_full_screen_offset = y*width + (x_offset+min_wh);
+                uint32_t left_scan_offset = y*min_wh;
+                M5.Display.writePixels(
+                    (uint16_t*)Model.fb->buf + left_full_screen_offset,
+                    (int)x_offset);
+                
+                M5.Display.writePixels(buf + left_scan_offset, min_wh);
+
+                M5.Display.writePixels(
+                    (uint16_t*)Model.fb->buf + right_full_screen_offset,
+                    (int)x_offset);
+                /*
+                M5.Display.writePixels(buf+offset,x_offset);
+                M5.Display.writePixels(
+                    (uint16_t*)Model.fb->buf + ,
+                    (int)image_pixels);
+                M5.Display.writePixels(buf+offset,x_offset);
+                */
+            }
+            M5.Display.endWrite();
+            #endif
             // USBSerial.printf("QRCodes: %d\n", num_codes);
             M5.Display.setColor(M5.Display.color888(255, 255, 0));
             for (int i = 0; i < num_codes; i++) {
@@ -294,26 +334,27 @@ void AppCamera::Update() {
                 #endif
 
                 // draw lines around QRCode
+                uint32_t m_ = min_wh - 1;
                 uint32_t qrcode_tlx = x_offset + target_x;
                 uint32_t qrcode_tly = y_offset + target_y;
-                M5.Display.drawWideLine(qrcode_tlx + code.corners[0].x,
+                M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[0].x,
                                         qrcode_tly + code.corners[0].y,
-                                        qrcode_tlx + code.corners[1].x,
+                                        qrcode_tlx + m_ - code.corners[1].x,
                                         qrcode_tly + code.corners[1].y, 3,
                                         line_color);
-                M5.Display.drawWideLine(qrcode_tlx + code.corners[1].x,
+                M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[1].x,
                                         qrcode_tly + code.corners[1].y,
-                                        qrcode_tlx + code.corners[2].x,
+                                        qrcode_tlx + m_ - code.corners[2].x,
                                         qrcode_tly + code.corners[2].y, 3,
                                         line_color);
-                M5.Display.drawWideLine(qrcode_tlx + code.corners[2].x,
+                M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[2].x,
                                         qrcode_tly + code.corners[2].y,
-                                        qrcode_tlx + code.corners[3].x,
+                                        qrcode_tlx + m_ - code.corners[3].x,
                                         qrcode_tly + code.corners[3].y, 3,
                                         line_color);
-                M5.Display.drawWideLine(qrcode_tlx + code.corners[3].x,
+                M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[3].x,
                                         qrcode_tly + code.corners[3].y,
-                                        qrcode_tlx + code.corners[0].x,
+                                        qrcode_tlx + m_ - code.corners[0].x,
                                         qrcode_tly + code.corners[0].y, 3,
                                         line_color);
 
@@ -342,6 +383,13 @@ void AppCamera::Update() {
                 break;
             }
         } else {
+            M5.Display.startWrite();
+            M5.Display.setAddrWindow(target_x, target_y, fb->width, fb->height);
+            M5.Display.writePixels(
+                (uint16_t*)Model.fb->buf,
+                (int)image_pixels);
+            M5.Display.endWrite();
+
             // M5.Display.color888(255,0,0)
             M5.Display.setColor(M5.Display.color888(255, 0, 0));
             if (USBSerial.availableForWrite()) {
@@ -350,6 +398,8 @@ void AppCamera::Update() {
         }
         M5.Display.drawRect(x_offset + target_x, y_offset + target_y, min_wh,
                             min_wh);
+        M5.Display.drawRect(x_offset + target_x+1, y_offset + target_y + 1, min_wh-2,
+                            min_wh-2);
     }
 end_frame:
     Model.ReleaseFramebuffer();
