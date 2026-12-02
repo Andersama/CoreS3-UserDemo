@@ -4225,7 +4225,9 @@ bool set_dac_voltage(uint16_t output, bool write_eeprom = false) {
     // M5.Ex_I2C.release();
     bool restart = M5.Ex_I2C.start(0x62,false,100000) && M5.Ex_I2C.stop();
 
-    USBSerial.printf("Condition: [%d %d %d %d]", (int)started, (int)result, (int)stopped, (int)restart);
+    if (USBSerial.availableForWrite()) {
+        USBSerial.printf("Condition: [%d %d %d %d]\n\t[%d, %fv]\n", (int)started, (int)result, (int)stopped, (int)restart, output, ((float)output/(float)pump_details.dac_high_input_option) * pump_details.high_input_ref_voltage);
+    }
     return result;
 }
 
@@ -4333,9 +4335,9 @@ bool set_safe_drive(uint32_t option, pump_driver_details d = pump_details,
 }
 
 void stop_infusion(infusion& infu) {
+    if(set_safe_drive(0,pump_details,true))
+        infu.status_flag = 0;
     serialize_infusion_plan(infu);
-    infu.status_flag = 0;
-    set_safe_drive(0,pump_details,true);
 }
 
 void resume_infusion(infusion& infu) {
@@ -4353,28 +4355,6 @@ float infusion_total_running_time(const infusion& infu) {
 }
 
 void start_infusion(infusion& infu) {
-    serialize_infusion_plan(infu);
-    switch (infu.plan.rate_flag) {
-        case qvpump::zero:
-            //USBSerial.println("Infusion plan intends to pump at a rate of zero, not ""starting");
-            return;
-        case qvpump::slow:
-            //USBSerial.println("Confirming slow plan");
-            break;
-        case qvpump::exact:
-            //USBSerial.println("Starting plan");
-            break;
-        case qvpump::possible:
-            //USBSerial.println("Starting plan (interpolated)");
-            break;
-        case qvpump::fast:
-            //USBSerial.println("Starting plan (fast, interpolated)");
-            break;
-        case qvpump::impossible:
-            //USBSerial.println("Cannot start impossible infusion plan");
-            return;
-    }
-
     /* Calculate total time and store to millisecond precision */
     float seconds = infusion_total_running_time(infu);
 
@@ -4392,7 +4372,7 @@ void start_infusion(infusion& infu) {
     /* Set the DAC's voltage using the plan, we do not save values to eeprom
      * (DAC has memory that restores on reboot (potentially useful for resuming
      * operation))*/
-    if(set_safe_drive(infu.plan.planned_indexs[infu.status_flag - 1]))
+    if(!set_safe_drive(infu.plan.planned_indexs[infu.status_flag - 1]))
         infu.status_flag = status;
 
     serialize_infusion_plan(infu);
@@ -4802,13 +4782,6 @@ void AppQRCode::Update() {
                                 update_scratch_buffer.c_str(), minutes, seconds);    
         */              
     }
-    /*
-    lv_label_set_text_fmt(View.ui.labelTick, "tick = %d save = %d",
-                          Model.GetData(), Model.TickSave);
-                          */
-    // data->payload, data->payload_len
-    /* Per frame update? */
-    // lv_label_set_text_fmt(View.ui.medication_name, "%s", );
 }
 
 void AppQRCode::onTimerUpdate(lv_timer_t* timer) {
