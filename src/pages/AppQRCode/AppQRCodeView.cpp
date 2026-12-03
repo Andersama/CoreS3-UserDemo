@@ -6,8 +6,22 @@ using namespace Page;
 
 static lv_style_t style_cancel_button;
 //static lv_style_t style_prime_button;
+static lv_style_t st;
+static lv_style_t mt;
+//static lv_style_t lt;
+
 
 void AppQRCodeView::Create(lv_obj_t* root) {
+    lv_style_init(&st);
+    lv_style_init(&mt);
+    //lv_style_init(&lt);
+    //auto font_ptr = ResourcePool::GetFont("alibaba_pht_26");
+    //lv_font_montserrat_14 lv_font_montserrat_22 lv_font_montserrat_28 lv_font_montserrat_40
+    lv_style_set_text_font(&st,&lv_font_montserrat_14);//LV_FONT_MONTSERRAT_34 &lv_font_montserrat_22
+    lv_style_set_text_font(&mt,&lv_font_montserrat_22);
+    //lv_style_set_text_font(&lt,&lv_font_montserrat_28);
+
+
     /* Copy the top of the camera button app */
     ui.img_bg = lv_img_create(root);
     lv_img_set_src(ui.img_bg, ResourcePool::GetImage("app_qrcode"));
@@ -29,7 +43,7 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_obj_remove_style_all(ui.btn_top_center);
     lv_obj_set_size(ui.btn_top_center, 170, 68);
     lv_obj_align(ui.btn_top_center, LV_ALIGN_TOP_MID, 0, 0);
-
+#if 0
     const uint32_t vertical_spacing = 28;
     const uint32_t horizontal_position = 0;
     uint32_t vertical_position = 70;
@@ -55,49 +69,87 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_label_set_long_mode(ui.concentration, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_set_style_text_align(ui.concentration, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(ui.concentration, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+#endif
+    const uint32_t horizontal_position = 0;
+    uint32_t vertical_position = 68;
+    uint32_t vertical_spacing  = 28;
+
+    for (uint32_t i = 0; i < ui.component_name.size(); i++) {
+        ui.component_name[i] = lv_label_create(root);
+        lv_obj_set_width(ui.component_name[i], 200);
+        lv_label_set_text_static(ui.component_name[i], "--- Component ---");
+        lv_label_set_long_mode(ui.component_name[i], LV_LABEL_LONG_SCROLL_CIRCULAR);
+        lv_obj_set_style_text_align(ui.component_name[i], LV_TEXT_ALIGN_LEFT, 0); //LV_TEXT_ALIGN_CENTER
+        lv_obj_align(ui.component_name[i], LV_ALIGN_TOP_LEFT, horizontal_position, vertical_position + vertical_spacing*i); //LV_ALIGN_TOP_MID
+        lv_obj_add_style(ui.component_name[i],&mt,LV_PART_MAIN);
+        //lv_obj_add_style(&lv_font_montserrat_22);
+        //lv_style_set_text_font(&st,&lv_font_montserrat_22);//LV_FONT_MONTSERRAT_34 &lv_font_montserrat_22
+
+        ui.component_concentration[i] = lv_label_create(root);
+        lv_obj_set_width(ui.component_concentration[i], 60);
+        lv_label_set_text_static(ui.component_concentration[i], "?/ml");
+        lv_label_set_long_mode(ui.component_concentration[i], LV_LABEL_LONG_SCROLL_CIRCULAR);
+        lv_obj_set_style_text_align(ui.component_concentration[i], LV_TEXT_ALIGN_LEFT, 0); //LV_TEXT_ALIGN_CENTER
+        lv_obj_align(ui.component_concentration[i], LV_ALIGN_TOP_LEFT, horizontal_position+200, vertical_position + vertical_spacing*i); //LV_ALIGN_TOP_MID
+        lv_obj_add_style(ui.component_concentration[i],&st,LV_PART_MAIN);
+
+        ui.component_amount[i] = lv_label_create(root);
+        lv_obj_set_width(ui.component_amount[i], 60);
+        lv_label_set_text_static(ui.component_amount[i], "ml");
+        lv_label_set_long_mode(ui.component_amount[i], LV_LABEL_LONG_SCROLL_CIRCULAR);
+        lv_obj_set_style_text_align(ui.component_amount[i], LV_TEXT_ALIGN_RIGHT, 0); //LV_TEXT_ALIGN_CENTER
+        lv_obj_align(ui.component_amount[i], LV_ALIGN_TOP_LEFT, horizontal_position+260, vertical_position + vertical_spacing*i); //LV_ALIGN_TOP_MID
+        lv_obj_add_style(ui.component_amount[i],&st,LV_PART_MAIN);
+    }
+
+    ui.all_volume = lv_label_create(root);
+    lv_obj_set_width(ui.all_volume, 60);
+    lv_label_set_text_static(ui.all_volume, "? ml");
+    lv_label_set_long_mode(ui.all_volume, LV_LABEL_LONG_SCROLL_CIRCULAR);
+    lv_obj_set_style_text_align(ui.all_volume, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_align(ui.all_volume, LV_ALIGN_TOP_LEFT, horizontal_position+260, vertical_position+vertical_spacing*2);
+    lv_obj_add_style(ui.all_volume,&mt,LV_PART_MAIN);
 
     //vertical_position += vertical_spacing;
     ui.total_time = lv_label_create(root);
-    lv_obj_set_width(ui.total_time, 320);
+    lv_obj_set_width(ui.total_time, 260);
     //lv_label_set_text_static(ui.medication_name, "");
     lv_label_set_long_mode(ui.total_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_set_style_text_align(ui.total_time, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(ui.total_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position+14);
-    
-    vertical_position += vertical_spacing;
-    ui.volume = lv_label_create(root);
-    lv_obj_set_width(ui.volume, 320);
-    //lv_label_set_text_static(ui.medication_name, "");
-    lv_label_set_long_mode(ui.volume, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_align(ui.volume, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
-    lv_obj_set_style_text_align(ui.volume, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(ui.total_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position+vertical_spacing*2);
 
     ui.debug_message = lv_label_create(root);
-    lv_obj_align(ui.debug_message, LV_ALIGN_TOP_MID, horizontal_position, vertical_position+(vertical_spacing/2));
+    lv_obj_set_width(ui.debug_message, 320);
+    lv_obj_align(ui.debug_message, LV_ALIGN_TOP_MID, horizontal_position, vertical_position+vertical_spacing*3);
     lv_label_set_long_mode(ui.debug_message, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_set_style_text_align(ui.debug_message, LV_TEXT_ALIGN_LEFT, 0);
-    lv_label_set_text(ui.debug_message, "");
+    lv_label_set_text_static(ui.debug_message, "");
     
-    vertical_position += vertical_spacing;
+    /* Timers */
     ui.running_time = lv_label_create(root);
-    lv_obj_set_width(ui.running_time, 320);
-    //lv_label_set_text_static(ui.medication_name, "");
+    lv_obj_set_width(ui.running_time, 120);
+    lv_label_set_text_static(ui.running_time, "hh:mm:ss");
     lv_label_set_long_mode(ui.running_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
     lv_obj_set_style_text_align(ui.running_time, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_align(ui.running_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+    lv_obj_align(ui.running_time, LV_ALIGN_TOP_RIGHT, 0, vertical_position+vertical_spacing*4);
 
-    lv_obj_add_style(ui.running_time,&st,LV_PART_MAIN);
-
-    vertical_position += vertical_spacing;
+    //lv_obj_add_style(ui.running_time,&st,LV_PART_MAIN);
     ui.remaining_time = lv_label_create(root);
-    lv_obj_set_width(ui.remaining_time, 320);
-    //lv_label_set_text_static(ui.medication_name, "");
+    lv_obj_set_width(ui.remaining_time, 120);
+    lv_label_set_text_static(ui.remaining_time, "hh:mm:ss");
     lv_label_set_long_mode(ui.remaining_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_set_style_text_align(ui.remaining_time, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_align(ui.remaining_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position);
+    lv_obj_set_style_text_align(ui.remaining_time, LV_TEXT_ALIGN_LEFT, 0);
+    lv_obj_align(ui.remaining_time, LV_ALIGN_TOP_LEFT, 0, vertical_position+vertical_spacing*4);
+    /*
+    ui.expiry_time = lv_label_create(root);
+    lv_obj_set_width(ui.remaining_time, 80);
+    lv_label_set_long_mode(ui.remaining_time, LV_LABEL_LONG_SCROLL_CIRCULAR);
+    lv_obj_set_style_text_align(ui.remaining_time, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(ui.remaining_time, LV_ALIGN_TOP_MID, 0, vertical_position+vertical_spacing*4);
+    */
+    //lv_obj_add_style(ui.remaining_time,&st,LV_PART_MAIN);
 
-    lv_obj_add_style(ui.remaining_time,&st,LV_PART_MAIN);
-
+    /* BOTTOM BUTTONS */
     ui.btn_confirm_start = lv_btn_create(root);
     lv_obj_set_width(ui.btn_confirm_start, 100);
     lv_obj_align(ui.btn_confirm_start, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
@@ -119,6 +171,14 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     ui.btn_reject_stop_label = lv_label_create(ui.btn_reject_stop);
     lv_obj_set_align(ui.btn_reject_stop_label, LV_ALIGN_CENTER);
     lv_label_set_text(ui.btn_reject_stop_label, "Cancel");
+
+    ui.dac_connected_signal = lv_btn_create(ui.btn_confirm_start);
+    lv_obj_set_width(ui.dac_connected_signal, 10);
+    lv_obj_align(ui.dac_connected_signal, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+    lv_obj_set_style_radius(ui.dac_connected_signal, lv_coord_t{}, lv_style_selector_t{});
+    lv_obj_set_style_bg_color(ui.dac_connected_signal, lv_color_hex(0xe95a6f), LV_PART_MAIN);
+                                                                         //red color 0xe95a6f
+    //lv_style_set_bg_color(&style_cancel_button, lv_color_hex(0xe95a6f)); //verimed checkmark green 0x2a9c52
     /*
     ui.btn_prime = lv_btn_create(root);
     lv_obj_set_width(ui.btn_prime, 100);

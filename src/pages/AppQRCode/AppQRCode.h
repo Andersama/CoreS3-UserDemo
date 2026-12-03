@@ -35,6 +35,7 @@ class AppQRCode : public PageBase {
     virtual void onViewUnload();
     virtual void onViewDidUnload();
 
+    void onBadMsgpack();
    private:
     void Update();
     void AttachEvent(lv_obj_t* obj) {

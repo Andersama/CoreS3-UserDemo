@@ -2,6 +2,7 @@
 #define __AppQRCode_VIEW_H
 
 #include "../Page.h"
+#include <array>
 
 namespace Page {
 
@@ -18,14 +19,22 @@ class AppQRCodeView {
         
         lv_obj_t* btn_top_center;
 
+        /*
         lv_obj_t* medication_name;
         lv_obj_t* concentration;
         lv_obj_t* volume;
+        */
+        /* Medication Overview Information */
+        std::array<lv_obj_t*,2> component_name;
+        std::array<lv_obj_t*,2> component_concentration;
+        std::array<lv_obj_t*,2> component_amount;
+        lv_obj_t* all_volume;
         lv_obj_t* total_time;
-
+        /* Pump Information */
         lv_obj_t* running_time;
         lv_obj_t* remaining_time;
 
+        /* Buttons */
         lv_obj_t* btn_confirm_start;
         lv_obj_t* btn_confirm_start_label;
 
@@ -34,6 +43,8 @@ class AppQRCodeView {
 
         lv_obj_t* btn_reject_stop;
         lv_obj_t* btn_reject_stop_label;
+        /* Flashy Lights */
+        lv_obj_t* dac_connected_signal;
 
         lv_obj_t* debug_message;
     } ui;

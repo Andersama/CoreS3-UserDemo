@@ -4231,6 +4231,13 @@ bool set_dac_voltage(uint16_t output, bool write_eeprom = false) {
     return result;
 }
 
+bool dac_connected() {
+    M5.Ex_I2C.begin(EXT_I2C_PORT, PORTA_PIN_1, PORTA_PIN_0);
+    bool started = M5.Ex_I2C.start(0x62,false,40000);
+    bool stopped = M5.Ex_I2C.stop();
+    return started && stopped;
+}
+
 /* TODO: Retry setting voltage in event of failure */
 bool set_safe_voltage(float voltage, pump_driver_details d = pump_details,
                       bool hp_ref = true, bool set_eeprom = false) {
@@ -4444,9 +4451,21 @@ void AppQRCode::onViewLoad() {
     LV_LOG_USER(__func__);
     View.Create(_root);
 
+    for (uint32_t i = 0; i < View.ui.component_name.size(); i++) {
+        lv_label_set_text_static(View.ui.component_name[i], "--- Component ---");
+    }
+    for (uint32_t i = 0; i < View.ui.component_concentration.size(); i++) {
+        lv_label_set_text_static(View.ui.component_concentration[i], "?/ml");
+    }
+    for (uint32_t i = 0; i < View.ui.component_amount.size(); i++) {
+        lv_label_set_text_static(View.ui.component_amount[i], "ml");
+    }
+
+    /*
     lv_label_set_text(View.ui.medication_name, "=== ===");
     lv_label_set_text(View.ui.concentration, "Concentration");
     lv_label_set_text(View.ui.volume, "Volume");
+    */
     lv_label_set_text(View.ui.total_time, "hh:mm:ss");
     lv_label_set_text(View.ui.running_time, "hh:mm:ss");
     lv_label_set_text(View.ui.remaining_time, "hh:mm:ss");
@@ -4469,6 +4488,22 @@ void AppQRCode::onViewDidLoad() {
     //USBSerial.println("exiting onViewDidLoad");
 }
 
+void AppQRCode::onBadMsgpack() {
+    for (uint32_t i = 0; i < View.ui.component_name.size(); i++) {
+        lv_label_set_text_static(View.ui.component_name[i], "--- Component ---");
+    }
+    for (uint32_t i = 0; i < View.ui.component_concentration.size(); i++) {
+        lv_label_set_text_static(View.ui.component_concentration[i], "?/ml");
+    }
+    for (uint32_t i = 0; i < View.ui.component_amount.size(); i++) {
+        lv_label_set_text_static(View.ui.component_amount[i], "ml");
+    }
+    lv_label_set_text_static(View.ui.all_volume, "? ml");
+    lv_label_set_text_static(View.ui.total_time, "hh:mm:ss");
+    lv_label_set_text_static(View.ui.running_time, "hh:mm:ss");
+    lv_label_set_text_static(View.ui.remaining_time, "hh:mm:ss");
+}
+
 void AppQRCode::onViewWillAppear() {
     LV_LOG_USER(__func__);
     timer = lv_timer_create(onTimerUpdate, 30, this);
@@ -4478,29 +4513,339 @@ void AppQRCode::onViewWillAppear() {
 
     const char* msgpack_ptr = (const char*)priv.Stash.ptr;
     //USBSerial.printf("Entering nlohmann::json::from_msgpack %p [%d]\n", msgpack_ptr, priv.Stash.size);
+    float f;
+    std::string &s = update_scratch_buffer;
 
     if (msgpack_ptr && priv.Stash.size) {
         auto msg = nlohmann::json::from_msgpack(
             msgpack_ptr, msgpack_ptr + priv.Stash.size, true, false);
 
         //USBSerial.printf("Exiting nlohmann::json::from_msgpack %p [%d]\n", msgpack_ptr, priv.Stash.size);
-
-        std::string s = msg.dump();
+        //s = msg.dump();
         //USBSerial.println(s.c_str());
+
+        if (!msg.contains("m")) {
+            lv_label_set_text_static(View.ui.debug_message, "QRCode missing medication field");
+            USBSerial.println("QRCode missing medication field");
+            onBadMsgpack();
+            return;
+        } 
+        if (!msg.contains("c")) {
+            lv_label_set_text_static(View.ui.debug_message, "QRCode missing concentration field");
+            USBSerial.println("QRCode missing concentration field");
+            onBadMsgpack();
+            return;
+        }
+        if (!msg.contains("cu")) {
+            lv_label_set_text_static(View.ui.debug_message, "QRCode missing concentration unit field");
+            USBSerial.println("QRCode missing concentration unit field");
+            onBadMsgpack();
+            return;
+        }
+        if (!msg.contains("v")) {
+            lv_label_set_text_static(View.ui.debug_message, "QRCode missing volume field");
+            USBSerial.println("QRCode missing volume field");
+            onBadMsgpack();
+            return;
+        }
+        if (!msg.contains("vu")) {
+            lv_label_set_text_static(View.ui.debug_message, "QRCode missing volume unit field");
+            USBSerial.println("QRCode missing volume unit field");
+            onBadMsgpack();
+            return;
+        }
+        if (!msg.contains("e")) {
+            lv_label_set_text_static(View.ui.debug_message, "QRCode missing dub field");
+            USBSerial.println("QRCode missing dub field");
+            onBadMsgpack();
+            return;
+        }
+        if (!msg.contains("a")) {
+            lv_label_set_text_static(View.ui.debug_message, "QRCode missing total volume field");
+            USBSerial.println("QRCode missing total volume field");
+            onBadMsgpack();
+            return;
+        }
+        if (!msg.contains("au")) {
+            lv_label_set_text_static(View.ui.debug_message, "QRCode missing total volume unit field");
+            USBSerial.println("QRCode missing total volume unit field");
+            onBadMsgpack();
+            return;
+        }
+        if (msg.contains("t")) {
+            auto medication = msg["m"];
+            auto concentration = msg["c"];
+            auto concentration_unit = msg["cu"];
+            auto volume = msg["v"];
+            auto volume_unit = msg["vu"];
+
+            auto expiry = msg["e"];
+            auto all_amount = msg["a"];
+            auto all_amount_unit = msg["au"];
+            auto time = msg["t"];
+            if (!medication.is_array()) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode medication was not an array");
+                USBSerial.println("QRCode medication was not an array");
+                onBadMsgpack();
+                return;
+            }
+            if (!concentration.is_array()) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode concentration was not an array");
+                USBSerial.println("QRCode concentration was not an array");
+                onBadMsgpack();
+                return;
+            }
+            if (!concentration_unit.is_array()) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode concentration unit was not an array");
+                USBSerial.println("QRCode concentration unit was not an array");
+                onBadMsgpack();
+                return;
+            }
+            if (!volume.is_array()) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode volume was not an array");
+                USBSerial.println("QRCode volume was not an array");
+                onBadMsgpack();
+                return;
+            }
+            if (!volume_unit.is_array()) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode volume unit was not an array");
+                USBSerial.println("QRCode volume unit was not an array");
+                onBadMsgpack();
+                return;
+            }
+            if (!expiry.is_number()) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode expiry was not a number");
+                USBSerial.println("QRCode expiry was not a number");
+                onBadMsgpack();
+                return;
+            }
+            if (!all_amount.is_number()) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode total volume was not a number");
+                USBSerial.println("QRCode total volume was not a number");
+                onBadMsgpack();
+                return;
+            }
+            if (!all_amount_unit.is_string()) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode total volume unit was not text");
+                USBSerial.println("QRCode total volume unit was not text");
+                onBadMsgpack();
+                return;
+            }
+
+            uint32_t mc = 0;
+            uint32_t cc = 0;
+            uint32_t vc = 0;
+            for (auto &item : medication) {
+                USBSerial.printf("m %d\n", mc);
+                if (!item.is_string()) {
+                    lv_label_set_text_static(View.ui.debug_message, "QRCode medication was not text");
+                    USBSerial.println("QRCode medication was not text");
+                    onBadMsgpack();
+                    return;
+                }
+                if (mc < View.ui.component_name.size()) {
+                    //lv_label_set_text_fmt(View.ui.component_name[mc], "%s", );
+                    USBSerial.println("Processing component name");
+                    item.get_to(s);
+                    lv_label_set_text(View.ui.component_name[mc], s.c_str());
+                } else {
+                    lv_label_set_text_static(View.ui.debug_message, "Too many items to display*");
+                    USBSerial.println("Too many items to display*");
+                }
+                mc += 1;
+            }
+
+            USBSerial.println("Processing concentrations");
+            auto cit = concentration.begin();
+            auto cit2 = concentration_unit.begin();
+            auto cite = concentration.end();
+            auto cite2 = concentration_unit.end();
+            for (;cit != cite && cit2 != cite2; cit++,cit2++) {
+                USBSerial.printf("c %d\n", cc);
+
+                auto &num = cit.value();
+                auto &str = cit2.value();
+                if (!num.is_number()) {
+                    lv_label_set_text_static(View.ui.debug_message, "QRCode concentration was not a number");
+                    USBSerial.println("QRCode concentration was not a number");
+                    onBadMsgpack();
+                    return;
+                }
+                if (!str.is_string()) {
+                    lv_label_set_text_static(View.ui.debug_message, "QRCode concentration was not a string");
+                    USBSerial.println("QRCode concentration was not a string");
+                    onBadMsgpack();
+                    return;
+                }
+                
+                if (cc < View.ui.component_concentration.size()) {
+                    //lv_label_set_text_fmt(View.ui.component_name[mc], "%s", );
+                    USBSerial.println("Processing concentration");
+                    str.get_to(s);
+                    num.get_to(f);
+                    uint32_t fixed = f;
+                    uint32_t fixed2 = ((uint32_t)(f*100.0f)) % 100;
+                    lv_label_set_text_fmt(View.ui.component_concentration[cc], "%d.%02d%s", fixed, fixed2, s.c_str());
+                } else {
+                    USBSerial.println("Too many items to display*");
+                    lv_label_set_text_static(View.ui.debug_message, "Too many items to display*");
+                }
+                cc += 1;
+            }
+            if (cit != cite || cit2 != cite2) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode concentration and unit count mismatched");
+                onBadMsgpack();
+                return;
+            }
+            if (mc != cc) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode component count and concentration count mismatched");
+                onBadMsgpack();
+                return;
+            }
+
+            USBSerial.println("Processing amounts");
+            auto vit = volume.begin();
+            auto vit2 = volume_unit.begin();
+            auto vite = volume.end();
+            auto vite2 = volume_unit.end();
+            for (;vit != vite && vit2 != vite2;vit++,vit2++) {
+                USBSerial.printf("v %d\n", vc);
+                auto &num = vit.value();
+                auto &str = vit2.value();
+                if (!num.is_number()) {
+                    lv_label_set_text_static(View.ui.debug_message, "QRCode volume was not a number");
+                    USBSerial.println("QRCode volume was not a number");
+                    onBadMsgpack();
+                    return;
+                }
+                if (!str.is_string()) {
+                    lv_label_set_text_static(View.ui.debug_message, "QRCode volume was not a string");
+                    USBSerial.println("QRCode volume was not a string");
+                    onBadMsgpack();
+                    return;
+                }
+                if (vc < View.ui.component_amount.size()) {
+                    //lv_label_set_text_fmt(View.ui.component_name[mc], "%s", );
+                    USBSerial.println("Processing amount");
+                    str.get_to(s);
+                    float r;
+                    num.get_to(r);
+                    uint32_t fixed = r;
+                    uint32_t fixed2 = ((uint32_t)(r*100.0f))%100;
+                    lv_label_set_text_fmt(View.ui.component_amount[vc], "%d.%02d%s", fixed, fixed2, s.c_str());
+                } else {
+                    lv_label_set_text_static(View.ui.debug_message, "Too many items to display*");
+                    USBSerial.println("Too many items to display*");
+                }
+                vc += 1;
+            }
+            if (vit != vite || vit2 != vite2) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode concentration and unit count mismatched");
+                USBSerial.println("QRCode concentration and unit count mismatched");
+                onBadMsgpack();
+                return;
+            }
+            if (mc != vc) {
+                lv_label_set_text_static(View.ui.debug_message, "QRCode component count and volume count mismatched");
+                USBSerial.println("QRCode component count and volume count mismatched");
+                onBadMsgpack();
+                return;
+            }
+            
+            USBSerial.println("Processing amount");
+            qvpump::infusion_rate target_rate;
+            all_amount.get_to(target_rate.liters);
+            //TODO: modify given unit, provided in mL
+            
+            target_rate.liters /= 1000.0f; 
+            time.get_to(target_rate.seconds);
+
+            next_infusion.plan =
+                    qvpump::create_infusion_plan(target_rate, device_rates);
+            
+            f = infusion_total_running_time(next_infusion);
+            next_infusion.total_time_milliseconds = f * 1000.0f;
+            next_infusion.remaining_time_milliseconds =
+                next_infusion.total_time_milliseconds;
+
+            uint32_t seconds = f;
+            uint32_t minutes = seconds / 60;
+            seconds = seconds % 60;
+            uint32_t hours   = minutes / 60;
+            minutes = minutes % 60;
+            s.clear();
+            if (hours) {
+                if (hours > 9) {
+                    if (hours > 99) {
+                        s.append("99");
+                    } else {
+                        s.push_back(char(hours / 10) + '0');
+                        s.push_back(char(hours % 10) + '0');
+                    }
+                } else {
+                    s.append("0");
+                    s.push_back((char)hours + '0');
+                }
+            }
+            
+            lv_label_set_text_fmt(View.ui.running_time, "%s:%02d:%02d",
+                                    s.c_str(), minutes, seconds);
+            lv_label_set_text_fmt(View.ui.remaining_time, "%s:%02d:%02d",
+                                    s.c_str(), minutes, seconds);
+
+            /* Now do all time label */
+
+            seconds = target_rate.seconds;
+            minutes = seconds / 60;
+            seconds = seconds % 60;
+            hours   = minutes / 60;
+            minutes = minutes % 60;
+            s.clear();
+            if (hours) {
+                if (hours > 9) {
+                    if (hours > 99) {
+                        s.append("99");
+                    } else {
+                        s.push_back(char(hours / 10) + '0');
+                        s.push_back(char(hours % 10) + '0');
+                    }
+                } else {
+                    s.append("0");
+                    s.push_back((char)hours + '0');
+                }
+            }
+
+            lv_label_set_text_fmt(View.ui.total_time, "%s:%02d:%02d",
+                        s.c_str(), minutes, seconds);
+        } else {
+            onBadMsgpack();
+            //auto medications = medication.get<>();
+        }
+            
+
+        #if 0
         if (msg.contains("m") && msg.contains("c") && msg.contains("cu") &&
-            msg.contains("v") && msg.contains("t")) {
+            msg.contains("d") && msg.contains("dc") && msg.contains("du") &&
+            msg.contains("e") && msg.contains("v") && msg.contains("t")) {
             auto medication         = msg["m"];
             auto concentration      = msg["c"];
             auto concentration_unit = msg["cu"];
+
+            auto dilutant               = msg["d"];
+            auto dilutant_concentration = msg["dc"];
+            auto dilutant_unit          = msg["du"];
+
+            auto beyond_use_date        = msg["e"];
+
             auto volume             = msg["v"];
             auto time               = msg["t"];
 
             /* TODO: Cleanup copies */
             //USBSerial.println("Unpacked nlohmann::json::from_msgpack");
             //USBSerial.println(msg.dump().c_str());
-            if (medication.is_string() && concentration.is_number() &&
-                concentration_unit.is_string() && volume.is_number() &&
-                time.is_number()) {
+            if (medication.is_string() && concentration.is_number() && concentration_unit.is_string() &&
+                dilutant.is_string() && dilutant_concentration.is_number() && dilutant_unit.is_string()
+                && volume.is_number() && time.is_number() && beyond_use_date.is_number()) {
                 //USBSerial.println("Message recognized");
                 //USBSerial.flush();
                 // std::string medication_name;
@@ -4684,15 +5029,17 @@ void AppQRCode::onViewWillAppear() {
             lv_label_set_text(View.ui.total_time, "=     =");
             lv_label_set_text(View.ui.remaining_time, "=== ===");
         }
-
+        #endif
     } else {
         //USBSerial.printf("No QRCode data  %p [%d]\n", msgpack_ptr, priv.Stash.size);
         /* Initialize */
+        /*
         lv_label_set_text(View.ui.medication_name, "--- ---");
         lv_label_set_text(View.ui.concentration, "Concentration");
         lv_label_set_text(View.ui.volume, "Volume");
         lv_label_set_text(View.ui.total_time, "hh:mm:ss");
         lv_label_set_text(View.ui.remaining_time, "hh:mm:ss");
+        */
     }
     //USBSerial.println("exiting onViewWillAppear");
 }
@@ -4733,6 +5080,7 @@ void AppQRCode::AttachEvent(lv_obj_t* obj, lv_event_code_t code) {
 
 void AppQRCode::Update() {
     step_infusion(current_infusion);
+    
     /* Current infusion is running, update timer */
     if (current_infusion.status_flag > 0) {
         size_t seconds = current_infusion.remaining_time_milliseconds / 1000;
@@ -4782,6 +5130,17 @@ void AppQRCode::Update() {
                                 update_scratch_buffer.c_str(), minutes, seconds);    
         */              
     }
+    
+    if (dac_connected()) {
+        //lv_obj_add_flag(View.ui.dac_disconnected_signal, LV_OBJ_FLAG_HIDDEN);
+        //lv_obj_clear_flag(View.ui.dac_connected_signal, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_style_bg_color(View.ui.dac_connected_signal, lv_color_hex(0x2a9c52), LV_PART_MAIN);
+    } else {
+        //lv_obj_add_flag(View.ui.dac_connected_signal, LV_OBJ_FLAG_HIDDEN);
+        //lv_obj_clear_flag(View.ui.dac_disconnected_signal, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_style_bg_color(View.ui.dac_connected_signal, lv_color_hex(0xe95a6f), LV_PART_MAIN);
+    }
+    
 }
 
 void AppQRCode::onTimerUpdate(lv_timer_t* timer) {
