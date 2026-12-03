@@ -29,6 +29,8 @@ class AppQRCodeView {
         std::array<lv_obj_t*,2> component_concentration;
         std::array<lv_obj_t*,2> component_amount;
         lv_obj_t* all_volume;
+        // Date / Time format MM/DD/YYYY HH:MM
+        lv_obj_t* expiry_time;
         lv_obj_t* total_time;
         /* Pump Information */
         lv_obj_t* running_time;

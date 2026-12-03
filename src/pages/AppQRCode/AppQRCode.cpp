@@ -4632,6 +4632,10 @@ void AppQRCode::onViewWillAppear() {
                 return;
             }
 
+            //lv_point_t p[View.ui.component_name.size()];
+            //_lv_txt_ap_proc(my_str, ctx_text);
+            //_lv_txt_get_size(&p, ctxi_text, my_font, 0, 0, LV_COORD_MAX, LV_TXT_FLAG_EXPAND);
+
             uint32_t mc = 0;
             uint32_t cc = 0;
             uint32_t vc = 0;
@@ -4648,6 +4652,12 @@ void AppQRCode::onViewWillAppear() {
                     USBSerial.println("Processing component name");
                     item.get_to(s);
                     lv_label_set_text(View.ui.component_name[mc], s.c_str());
+                    //lv_text_get_width()
+                    //_lv_text_ap_proc(s.c_str(), )
+                    //lv_label_get_letter_on()
+                    //lv_label_get
+                    //_lv_txt_ap_proc(my_str, ctx_text);
+                    //_lv_txt_get_size(&p, ctxi_text, my_font, 0, 0, LV_COORD_MAX, LV_TXT_FLAG_EXPAND);
                 } else {
                     lv_label_set_text_static(View.ui.debug_message, "Too many items to display*");
                     USBSerial.println("Too many items to display*");
@@ -4685,7 +4695,8 @@ void AppQRCode::onViewWillAppear() {
                     num.get_to(f);
                     uint32_t fixed = f;
                     uint32_t fixed2 = ((uint32_t)(f*100.0f)) % 100;
-                    lv_label_set_text_fmt(View.ui.component_concentration[cc], "%d.%02d%s", fixed, fixed2, s.c_str());
+                    lv_label_set_text_fmt(View.ui.component_concentration[cc], "%d.%02d %s", fixed, fixed2, s.c_str());
+
                 } else {
                     USBSerial.println("Too many items to display*");
                     lv_label_set_text_static(View.ui.debug_message, "Too many items to display*");
@@ -4732,7 +4743,7 @@ void AppQRCode::onViewWillAppear() {
                     num.get_to(r);
                     uint32_t fixed = r;
                     uint32_t fixed2 = ((uint32_t)(r*100.0f))%100;
-                    lv_label_set_text_fmt(View.ui.component_amount[vc], "%d.%02d%s", fixed, fixed2, s.c_str());
+                    lv_label_set_text_fmt(View.ui.component_amount[vc], "%d.%02d %s", fixed, fixed2, s.c_str());
                 } else {
                     lv_label_set_text_static(View.ui.debug_message, "Too many items to display*");
                     USBSerial.println("Too many items to display*");
@@ -4755,8 +4766,12 @@ void AppQRCode::onViewWillAppear() {
             USBSerial.println("Processing amount");
             qvpump::infusion_rate target_rate;
             all_amount.get_to(target_rate.liters);
+            uint32_t fixed = target_rate.liters;
+            uint32_t fixed2 = ((uint32_t)(target_rate.liters*100.0f))%100;
+            all_amount_unit.get_to(s);
+            lv_label_set_text_fmt(View.ui.all_volume, "%d.%02d %s", fixed, fixed2, s.c_str());
+
             //TODO: modify given unit, provided in mL
-            
             target_rate.liters /= 1000.0f; 
             time.get_to(target_rate.seconds);
 
@@ -4777,20 +4792,22 @@ void AppQRCode::onViewWillAppear() {
             if (hours) {
                 if (hours > 9) {
                     if (hours > 99) {
-                        s.append("99");
+                        s.append("99:");
                     } else {
                         s.push_back(char(hours / 10) + '0');
                         s.push_back(char(hours % 10) + '0');
+                        s.push_back(':');
                     }
                 } else {
                     s.append("0");
                     s.push_back((char)hours + '0');
+                    s.push_back(':');
                 }
             }
             
-            lv_label_set_text_fmt(View.ui.running_time, "%s:%02d:%02d",
+            lv_label_set_text_fmt(View.ui.running_time, "%s%02d:%02d",
                                     s.c_str(), minutes, seconds);
-            lv_label_set_text_fmt(View.ui.remaining_time, "%s:%02d:%02d",
+            lv_label_set_text_fmt(View.ui.remaining_time, "%s%02d:%02d",
                                     s.c_str(), minutes, seconds);
 
             /* Now do all time label */
@@ -4804,19 +4821,44 @@ void AppQRCode::onViewWillAppear() {
             if (hours) {
                 if (hours > 9) {
                     if (hours > 99) {
-                        s.append("99");
+                        s.append("99:");
                     } else {
                         s.push_back(char(hours / 10) + '0');
                         s.push_back(char(hours % 10) + '0');
+                        s.push_back(':');
                     }
                 } else {
                     s.append("0");
                     s.push_back((char)hours + '0');
+                    s.push_back(':');
                 }
             }
 
-            lv_label_set_text_fmt(View.ui.total_time, "%s:%02d:%02d",
+            lv_label_set_text_fmt(View.ui.total_time, "%s%02d:%02d",
                         s.c_str(), minutes, seconds);
+
+            //DateTime t;
+            tm to;
+            //to.tm_sec;
+            //localtime()
+            uint64_t t;
+            time_t iso_timer;
+            char timer_buf[64];
+            timer_buf[0] = 'B';
+            timer_buf[1] = 'U';
+            timer_buf[2] = 'D';
+            timer_buf[3] = ':';
+            timer_buf[4] = ' ';
+            expiry.get_to(t);
+            iso_timer = t / 1000; //time_t is in seconds, provided milliseconds
+            gmtime_r(&iso_timer,&to);
+            //localtime_r(&iso_timer,&to);
+            //asctime_r(&to, timer_buf);
+            strftime(timer_buf+5,32,"%c",&to);
+            timer_buf[63]=0;
+            //m5::RTC8563_Class rtc;
+            //rtc.setDate();
+            lv_label_set_text(View.ui.expiry_time, timer_buf);
         } else {
             onBadMsgpack();
             //auto medications = medication.get<>();
