@@ -337,26 +337,38 @@ void AppCamera::Update() {
                 uint32_t m_ = min_wh - 1;
                 uint32_t qrcode_tlx = x_offset + target_x;
                 uint32_t qrcode_tly = y_offset + target_y;
-                M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[0].x,
-                                        qrcode_tly + code.corners[0].y,
-                                        qrcode_tlx + m_ - code.corners[1].x,
-                                        qrcode_tly + code.corners[1].y, 3,
-                                        line_color);
-                M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[1].x,
-                                        qrcode_tly + code.corners[1].y,
-                                        qrcode_tlx + m_ - code.corners[2].x,
-                                        qrcode_tly + code.corners[2].y, 3,
-                                        line_color);
-                M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[2].x,
-                                        qrcode_tly + code.corners[2].y,
-                                        qrcode_tlx + m_ - code.corners[3].x,
-                                        qrcode_tly + code.corners[3].y, 3,
-                                        line_color);
-                M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[3].x,
-                                        qrcode_tly + code.corners[3].y,
-                                        qrcode_tlx + m_ - code.corners[0].x,
-                                        qrcode_tly + code.corners[0].y, 3,
-                                        line_color);
+                if ((qrcode_tly + code.corners[0].y) >= target_y &&
+                    (qrcode_tly + code.corners[1].y) >= target_y) {
+                    M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[0].x,
+                                            qrcode_tly + code.corners[0].y,
+                                            qrcode_tlx + m_ - code.corners[1].x,
+                                            qrcode_tly + code.corners[1].y, 3,
+                                            line_color);
+                }
+                if ((qrcode_tly + code.corners[1].y) >= target_y &&
+                    (qrcode_tly + code.corners[2].y) >= target_y) {
+                    M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[1].x,
+                                            qrcode_tly + code.corners[1].y,
+                                            qrcode_tlx + m_ - code.corners[2].x,
+                                            qrcode_tly + code.corners[2].y, 3,
+                                            line_color);
+                }
+                if ((qrcode_tly + code.corners[2].y) >= target_y &&
+                    (qrcode_tly + code.corners[3].y) >= target_y) {
+                    M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[2].x,
+                                            qrcode_tly + code.corners[2].y,
+                                            qrcode_tlx + m_ - code.corners[3].x,
+                                            qrcode_tly + code.corners[3].y, 3,
+                                            line_color);
+                }
+                if ((qrcode_tly + code.corners[3].y) >= target_y
+                    && qrcode_tly + code.corners[0].y >= target_y) {
+                    M5.Display.drawWideLine(qrcode_tlx + m_ - code.corners[3].x,
+                                            qrcode_tly + code.corners[3].y,
+                                            qrcode_tlx + m_ - code.corners[0].x,
+                                            qrcode_tly + code.corners[0].y, 3,
+                                            line_color);
+                }
 
                 #if defined(USEKQUIRC)
                 if (err != K_QUIRC_SUCCESS) {
@@ -396,10 +408,13 @@ void AppCamera::Update() {
                 USBSerial.println("No Image!");
             }
         }
+        /*
+        // Draw a rectangle*, (don't need this since windowing area makes a border for us anyway*)
         M5.Display.drawRect(x_offset + target_x, y_offset + target_y, min_wh,
                             min_wh);
         M5.Display.drawRect(x_offset + target_x+1, y_offset + target_y + 1, min_wh-2,
                             min_wh-2);
+        */
     }
 end_frame:
     Model.ReleaseFramebuffer();
