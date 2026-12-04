@@ -5,9 +5,8 @@
 // #include <fmt/format.h>
 // #include "fmt/format.h"
 #include "pump_voltage_control.h"
-#include "Adafruit_MCP4725.h"
-
-Adafruit_MCP4725 dac;
+//#include "Adafruit_MCP4725.h"
+//Adafruit_MCP4725 dac;
 
 using namespace Page;
 
@@ -5209,7 +5208,7 @@ void AppQRCode::onEvent(lv_event_t* event) {
                 M5.Speaker.playWav(
                     (const uint8_t*)ResourcePool::GetWav("select_0_5s"), ~0u, 1,
                     1);
-                instance->_Manager->Replace("Pages/HomeMenu");
+                instance->_Manager->Replace("Pages/AppCamera");
             } else if (obj == instance->View.ui.imgbtn_next) {
                 //USBSerial.println("AppCamera -> AppMic\r\n");
                 instance->_Manager->Replace("Pages/AppMic");
