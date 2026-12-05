@@ -52,3 +52,5 @@ Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
 RAM:   [===       ]  31.2% (used 102132 bytes from 327680 bytes)
 Flash: [========= ]  92.1% (used 6759441 bytes from 7340032 bytes)
 ```
+
+<a href="https://www.flaticon.com/free-icons/qr-code" title="qr-code icons">Qr-code icons created by Magnific - Flaticon</a>
