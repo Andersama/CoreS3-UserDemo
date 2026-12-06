@@ -4340,9 +4340,11 @@ bool set_safe_drive(uint32_t option, pump_driver_details d = pump_details,
     return result;
 }
 
-void stop_infusion(infusion& infu) {
-    if(set_safe_drive(0,pump_details,true))
-        infu.status_flag = 0;
+void stop_infusion(infusion& infu, bool force = false) {
+    if(set_safe_drive(0,pump_details,true)) {
+        if (!force)
+            infu.status_flag = 0;
+    }
     serialize_infusion_plan(infu);
 }
 
@@ -4391,7 +4393,8 @@ void step_infusion(infusion& infu) {
         if (delta > infu.remaining_time_milliseconds) {
             //infu.status_flag                 = qvpump::infusion_rate_count + 1;
             //infu.remaining_time_milliseconds = 0;
-            stop_infusion(infu);
+            //force a stop
+            stop_infusion(infu,true);
             return;
         } else {
             infu.remaining_time_milliseconds -= delta;
@@ -4415,7 +4418,8 @@ void step_infusion(infusion& infu) {
             infu.status_flag += 1;
             if (infu.status_flag > qvpump::infusion_rate_count) {
                 infu.remaining_time_milliseconds = 0;
-                stop_infusion(infu);
+                // force a stop
+                stop_infusion(infu,true);
                 return;
             }
             if(!set_safe_drive(infu.plan.planned_indexs[infu.status_flag - 1]))
@@ -4508,7 +4512,7 @@ void AppQRCode::onViewWillAppear() {
     timer = lv_timer_create(onTimerUpdate, 30, this);
 
     // Immediately failover to zero
-    stop_infusion(current_infusion);
+    stop_infusion(current_infusion,true);
 
     const char* msgpack_ptr = (const char*)priv.Stash.ptr;
     //USBSerial.printf("Entering nlohmann::json::from_msgpack %p [%d]\n", msgpack_ptr, priv.Stash.size);
