@@ -50,6 +50,7 @@ class AppQRCode : public PageBase {
     AppQRCodeModel Model;
     lv_timer_t* timer;
     std::string update_scratch_buffer;
+    std::string update_scratch_buffer1;
 };
 
 }  // namespace Page

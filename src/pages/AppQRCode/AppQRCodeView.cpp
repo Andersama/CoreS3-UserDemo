@@ -124,6 +124,7 @@ void AppQRCodeView::Create(lv_obj_t* root) {
         lv_obj_set_style_text_align(ui.component_concentration[i], LV_TEXT_ALIGN_LEFT, 0); //LV_TEXT_ALIGN_CENTER
         lv_obj_align(ui.component_concentration[i], LV_ALIGN_TOP_LEFT, horizontal_position+240, vertical_position + vertical_spacing*i); //LV_ALIGN_TOP_MID
         lv_obj_add_style(ui.component_concentration[i],&mo_10,LV_PART_MAIN);
+        lv_obj_add_flag(ui.component_concentration[i], LV_OBJ_FLAG_HIDDEN);
 
         ui.component_amount[i] = lv_label_create(root);
         lv_obj_set_width(ui.component_amount[i], 80);

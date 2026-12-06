@@ -4642,6 +4642,7 @@ void AppQRCode::onViewWillAppear() {
             uint32_t mc = 0;
             uint32_t cc = 0;
             uint32_t vc = 0;
+            #if 0
             for (auto &item : medication) {
                 USBSerial.printf("m %d\n", mc);
                 if (!item.is_string()) {
@@ -4667,17 +4668,26 @@ void AppQRCode::onViewWillAppear() {
                 }
                 mc += 1;
             }
+            #endif
 
             USBSerial.println("Processing concentrations");
+            auto mit = medication.begin();
+            auto mite = medication.end();
             auto cit = concentration.begin();
             auto cit2 = concentration_unit.begin();
             auto cite = concentration.end();
             auto cite2 = concentration_unit.end();
-            for (;cit != cite && cit2 != cite2; cit++,cit2++) {
+            for (;mit != mite && cit != cite && cit2 != cite2;mit++,cit++,cit2++) {
                 USBSerial.printf("c %d\n", cc);
-
+                auto &med = mit.value();
                 auto &num = cit.value();
                 auto &str = cit2.value();
+                if (!med.is_string()) {
+                    lv_label_set_text_static(View.ui.debug_message, "QRCode medication was not a string");
+                    USBSerial.println("QRCode medication was not a string");
+                    onBadMsgpack();
+                    return;
+                }
                 if (!num.is_number()) {
                     lv_label_set_text_static(View.ui.debug_message, "QRCode concentration was not a number");
                     USBSerial.println("QRCode concentration was not a number");
@@ -4694,19 +4704,21 @@ void AppQRCode::onViewWillAppear() {
                 if (cc < View.ui.component_concentration.size()) {
                     //lv_label_set_text_fmt(View.ui.component_name[mc], "%s", );
                     USBSerial.println("Processing concentration");
+                    med.get_to(update_scratch_buffer1);
                     str.get_to(s);
                     num.get_to(f);
                     uint32_t fixed = f;
                     uint32_t fixed2 = ((uint32_t)(f*100.0f)) % 100;
-                    lv_label_set_text_fmt(View.ui.component_concentration[cc], "%d.%02d %s", fixed, fixed2, s.c_str());
+                    lv_label_set_text_fmt(View.ui.component_name[mc], "%s %d.%02d %s", update_scratch_buffer1.c_str(), fixed, fixed2, s.c_str());
 
                 } else {
                     USBSerial.println("Too many items to display*");
                     lv_label_set_text_static(View.ui.debug_message, "Too many items to display*");
                 }
+                mc += 1;
                 cc += 1;
             }
-            if (cit != cite || cit2 != cite2) {
+            if (mit != mite || cit != cite || cit2 != cite2) {
                 lv_label_set_text_static(View.ui.debug_message, "QRCode concentration and unit count mismatched");
                 onBadMsgpack();
                 return;
