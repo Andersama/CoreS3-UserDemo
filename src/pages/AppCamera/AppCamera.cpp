@@ -192,7 +192,7 @@ void AppCamera::Update() {
         if (!qr) {
             #if defined(USEKQUIRC)
             qr = k_quirc_new();
-            
+            k_quirc_use_otsu(qr,true);
             if (k_quirc_resize(qr, min_wh, min_wh)) {
                 if (USBSerial.availableForWrite()) {
                     USBSerial.println("Failed to resize k_quirc");
@@ -482,6 +482,9 @@ void AppCamera::onEvent(lv_event_t* event) {
                 #endif
                 instance->_Manager->Replace("Pages/AppQRCode", &stash);
             }
+            else if (obj == instance->View.ui.btn_top_center) {
+                k_quirc_use_otsu(instance->qr, !k_quirc_get_use_otsu(instance->qr));
+            } 
         }
     }
 }
