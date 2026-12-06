@@ -104,16 +104,18 @@ void AppQRCodeView::Create(lv_obj_t* root) {
 #endif
     const uint32_t horizontal_position = 0;
     uint32_t vertical_position = 50;//68;
-    uint32_t vertical_spacing  = 28;
+    uint32_t vertical_spacing  = 40;//28;
+    uint32_t text_spacing      = 26;//
 
     for (uint32_t i = 0; i < ui.component_name.size(); i++) {
         ui.component_name[i] = lv_label_create(root);
-        lv_obj_set_width(ui.component_name[i], 240);
+        lv_obj_set_width(ui.component_name[i], 320);
         lv_label_set_text_static(ui.component_name[i], "--- Component ---");
-        lv_label_set_long_mode(ui.component_name[i], LV_LABEL_LONG_SCROLL);
+        lv_label_set_long_mode(ui.component_name[i], LV_LABEL_LONG_CLIP);
         lv_obj_set_style_text_align(ui.component_name[i], LV_TEXT_ALIGN_LEFT, 0); //LV_TEXT_ALIGN_CENTER
-        lv_obj_align(ui.component_name[i], LV_ALIGN_TOP_LEFT, horizontal_position, vertical_position + vertical_spacing*i); //LV_ALIGN_TOP_MID
+        lv_obj_align(ui.component_name[i], LV_ALIGN_TOP_LEFT, horizontal_position, vertical_position + 40*i); //LV_ALIGN_TOP_MID
         lv_obj_add_style(ui.component_name[i],&mt,LV_PART_MAIN);
+        //26 + 14
         //lv_obj_add_style(&lv_font_montserrat_22);
         //lv_style_set_text_font(&st,&lv_font_montserrat_22);//LV_FONT_MONTSERRAT_34 &lv_font_montserrat_22
 
@@ -122,26 +124,26 @@ void AppQRCodeView::Create(lv_obj_t* root) {
         lv_label_set_text_static(ui.component_concentration[i], "?/ml");
         lv_label_set_long_mode(ui.component_concentration[i], LV_LABEL_LONG_SCROLL);
         lv_obj_set_style_text_align(ui.component_concentration[i], LV_TEXT_ALIGN_LEFT, 0); //LV_TEXT_ALIGN_CENTER
-        lv_obj_align(ui.component_concentration[i], LV_ALIGN_TOP_LEFT, horizontal_position+240, vertical_position + vertical_spacing*i); //LV_ALIGN_TOP_MID
+        lv_obj_align(ui.component_concentration[i], LV_ALIGN_TOP_LEFT, horizontal_position+240, vertical_position + 40*i); //LV_ALIGN_TOP_MID
         lv_obj_add_style(ui.component_concentration[i],&mo_10,LV_PART_MAIN);
         lv_obj_add_flag(ui.component_concentration[i], LV_OBJ_FLAG_HIDDEN);
 
         ui.component_amount[i] = lv_label_create(root);
-        lv_obj_set_width(ui.component_amount[i], 80);
+        lv_obj_set_width(ui.component_amount[i], 320);
         lv_label_set_text_static(ui.component_amount[i], "ml");
-        lv_label_set_long_mode(ui.component_amount[i], LV_LABEL_LONG_SCROLL);
-        lv_obj_set_style_text_align(ui.component_amount[i], LV_TEXT_ALIGN_CENTER, 0); //LV_TEXT_ALIGN_CENTER
-        lv_obj_align(ui.component_amount[i], LV_ALIGN_TOP_LEFT, horizontal_position+240, vertical_position + vertical_spacing*i + vertical_spacing/2); //LV_ALIGN_TOP_MID
-        lv_obj_add_style(ui.component_amount[i],&mo_10,LV_PART_MAIN);
+        lv_label_set_long_mode(ui.component_amount[i], LV_LABEL_LONG_CLIP);
+        lv_obj_set_style_text_align(ui.component_amount[i], LV_TEXT_ALIGN_RIGHT, 0); //LV_TEXT_ALIGN_CENTER
+        lv_obj_align(ui.component_amount[i], LV_ALIGN_TOP_LEFT, horizontal_position, vertical_position + 40*i + 26); //LV_ALIGN_TOP_MID
+        lv_obj_add_style(ui.component_amount[i],&st,LV_PART_MAIN);
     }
 
-
+    vertical_position = vertical_position + vertical_spacing*2;
     ui.expiry_time = lv_label_create(root);
-    lv_obj_set_width(ui.expiry_time, 320);
+    lv_obj_set_width(ui.expiry_time, 240);
     lv_label_set_long_mode(ui.expiry_time, LV_LABEL_LONG_WRAP); //LV_LABEL_LONG_SCROLL
     lv_obj_set_style_text_align(ui.expiry_time, LV_TEXT_ALIGN_LEFT, 0);
-    lv_obj_align(ui.expiry_time, LV_ALIGN_TOP_LEFT, 0, vertical_position+vertical_spacing*3);
-    lv_obj_add_style(ui.expiry_time, &mt, LV_PART_MAIN);
+    lv_obj_align(ui.expiry_time, LV_ALIGN_TOP_LEFT, 0, vertical_position);
+    lv_obj_add_style(ui.expiry_time, &mo_18, LV_PART_MAIN);
     //lv_obj_add_style(ui.remaining_time,&st,LV_PART_MAIN);
 
     //vertical_position += vertical_spacing;
@@ -150,17 +152,17 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     //lv_label_set_text_static(ui.medication_name, "");
     lv_label_set_long_mode(ui.total_time, LV_LABEL_LONG_SCROLL);
     lv_obj_set_style_text_align(ui.total_time, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(ui.total_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position+vertical_spacing*2);
+    lv_obj_align(ui.total_time, LV_ALIGN_TOP_MID, horizontal_position, vertical_position+text_spacing*0);
     lv_obj_add_style(ui.total_time, &st, LV_PART_MAIN);
     lv_obj_add_flag(ui.total_time, LV_OBJ_FLAG_HIDDEN);
 
     /* Full width */
     ui.all_volume = lv_label_create(root);
-    lv_obj_set_width(ui.all_volume, 320);
+    lv_obj_set_width(ui.all_volume, 100);
     lv_label_set_text_static(ui.all_volume, "? ml");
     lv_label_set_long_mode(ui.all_volume, LV_LABEL_LONG_SCROLL);
     lv_obj_set_style_text_align(ui.all_volume, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_align(ui.all_volume, LV_ALIGN_TOP_LEFT, horizontal_position+0, vertical_position+vertical_spacing*2);
+    lv_obj_align(ui.all_volume, LV_ALIGN_TOP_LEFT, horizontal_position+220, vertical_position+text_spacing*0);
     lv_obj_add_style(ui.all_volume,&mo_18,LV_PART_MAIN);
     
     /* Timers */
@@ -169,7 +171,7 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_label_set_text_static(ui.running_time, "hh:mm:ss");
     lv_label_set_long_mode(ui.running_time, LV_LABEL_LONG_SCROLL);
     lv_obj_set_style_text_align(ui.running_time, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_align(ui.running_time, LV_ALIGN_TOP_RIGHT, 0, vertical_position+vertical_spacing*4);
+    lv_obj_align(ui.running_time, LV_ALIGN_TOP_RIGHT, 0, vertical_position+text_spacing*1);
     lv_obj_add_style(ui.running_time, &mt, LV_PART_MAIN);
     lv_obj_add_flag(ui.running_time, LV_OBJ_FLAG_HIDDEN);
 
@@ -180,7 +182,7 @@ void AppQRCodeView::Create(lv_obj_t* root) {
     lv_label_set_long_mode(ui.remaining_time, LV_LABEL_LONG_SCROLL);
     lv_obj_set_style_text_align(ui.remaining_time, LV_TEXT_ALIGN_CENTER, 0);
     //lv_obj_set_style_text_align(ui.remaining_time, LV_TEXT_ALIGN_LEFT, 0);
-    //lv_obj_align(ui.remaining_time, LV_ALIGN_TOP_LEFT, 0, vertical_position+vertical_spacing*4);
+    //lv_obj_align(ui.remaining_time, LV_ALIGN_TOP_LEFT, 0, vertical_position+text_spacing*4);
     //lv_obj_align(ui.remaining_time, LV_ALIGN_BOTTOM_LEFT, 0, -28);
     lv_obj_align(ui.remaining_time, LV_ALIGN_BOTTOM_MID, 0, 0);
     lv_obj_add_style(ui.remaining_time, &mt, LV_PART_MAIN);
