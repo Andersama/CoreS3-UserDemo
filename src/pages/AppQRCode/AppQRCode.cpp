@@ -4857,7 +4857,7 @@ void AppQRCode::onViewWillAppear() {
             gmtime_r(&iso_timer,&to);
             //localtime_r(&iso_timer,&to);
             //asctime_r(&to, timer_buf);
-            strftime(timer_buf+5,32,"%c",&to);
+            strftime(timer_buf+5,32,"%a %b %e %Y",&to); //%cf
             timer_buf[63]=0;
             //m5::RTC8563_Class rtc;
             //rtc.setDate();
