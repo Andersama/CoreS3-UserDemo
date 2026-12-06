@@ -5,6 +5,11 @@
 
 #include "k_quirc_internal.h"
 #include <limits.h>
+#include "vector/simd_functions.h"
+#include "vector_extra_functions.h"
+#include "vector_compare_functions.h"
+#include "vector_bitwise_functions.h"
+#include "vector_basic_functions.h"
 
 #define TAG "k_quirc"
 
@@ -642,6 +647,7 @@ static void binarize_by_white_level(struct k_quirc *q, int t, int white,
     int y1 = (by + 1) * bh < h ? (by + 1) * bh : h;
 
     memset(hist, 0, sizeof(hist));
+    //simd_zeros_i8(hist, sizeof(hist));
     for (int y = by * bh; y < y1; y += step) {
       const quirc_pixel_t *row = pixels + y * w;
       for (int bx = 0; bx < gx; bx++) {
@@ -738,13 +744,112 @@ static void binarize_by_white_level(struct k_quirc *q, int t, int white,
 }
 #endif /* K_QUIRC_BILINEAR_THRESHOLD */
 
+struct uint128_t {
+  __attribute__((aligned(16))) uint32_t data[4];
+};
+
+int simd_mul_i32(const int32_t *a, const int32_t *b, int32_t *result, const size_t size) {
+  return simd_mul_shift_i32(a,b,result,0,size);
+}
+
 HOT_FUNC
-static void threshold(struct k_quirc *q) {
+static void avg_threshold(struct k_quirc *q) {
   int w = q->w;
   int h = q->h;
-#if 1
-  if (w < 4 || h < 4)
-    return;
+  size_t pixels = (size_t)w * (size_t)h;
+#if USE_SIMD
+  uint8_t  *data = q->pixels;
+  for (uint32_t y = 0; y < h; y++) {
+    uint32_t offset = y*w;
+    uint8_t *source = data + offset;
+    uint32_t* row = q->integral_images + offset;
+    //uint64_t* row_sq = q->integral_images64 + offset;
+    //uint32_t* row_sq = ((uint32_t*)(q->integral_images64 + start_offset)) + offset;
+    uint32_t  row_sum    = 0;
+    //uint64_t  row_sum_sq = 0;
+
+    //simd_mul_shift_i32(row,row,((uint32_t*)(row_sq))+w,0,w);
+    /* prepare row */
+    for (uint32_t x = 0; x < w; x++) {
+      row_sum += source[x];
+      row[x] = row_sum;
+    }
+    /*
+    for (uint32_t x = 0; x < w; x++) {
+      row_sum_sq += (((uint32_t*)(row_sq))+w)[x];
+      row_sq[x]  = row_sum_sq;
+    }
+    */
+    /* almost prefix sum ~*/
+    //simd_add_i32(row,row+4,row+4,(w-4));
+  }
+  /* Complete the integral sums */
+  simd_add_i32(q->integral_images+w,q->integral_images,q->integral_images+w,pixels-w);
+
+  const uint32_t n = 32;
+  const uint32_t hn = n/2;
+  const uint32_t nn = n*n;
+  uint32_t *sums = q->integral_images;
+  uint32_t *scratch = q->integral_images+pixels;
+  //uint64_t *sums_sq = q->integral_images64;
+  /**/
+  simd_zeros_i8(q->pixels,w*hn);
+  simd_zeros_i8(q->pixels+(w-hn-1)*w,w*hn);
+  //h
+  for (uint32_t y = hn; y <= w-hn; y++) {
+    if (y >= hn && y <= w-hn) {
+      uint32_t x = 0;
+      /*
+      for (; x < hn; x++) {
+        q->pixels[y*w+x] = QUIRC_PIXEL_WHITE; 
+      }
+      */
+      simd_zeros_i8(q->pixels+y*w,hn);
+      x = hn;
+      uint32_t br = (y+hn)*w+x+hn;
+      uint32_t tl = (y-hn)*w+x-hn;
+      uint32_t bl = (y+hn)*w+x-hn;
+      uint32_t tr = (y-hn)*w+x+hn;
+      uint32_t count = (w-hn)-x;
+      simd_add_i32(sums+br,sums+tl,scratch,count);
+      simd_sub_i32(scratch,sums+bl,scratch,count);
+      simd_sub_i32(scratch,sums+tr,scratch,count);
+      uint32_t n = 0;
+      for (;x < (w-hn);x++,n++) {
+        uint8_t* ref = q->pixels + (y*w+x);
+        *ref = (*ref < (scratch[x]/nn)) ? QUIRC_PIXEL_BLACK : QUIRC_PIXEL_WHITE; 
+      }
+      /*
+      for (; x < (w-hn); x++) {
+        //uint64_t sum = sums[y*w+x];
+        uint32_t sum_nn = (sums[(y+hn)*w+x+hn] + sums[(y-hn)*w+x-hn] - sums[(y+hn)*w+x-hn] - sums[(y-hn)*w+x+hn]);
+        uint32_t avg = sum_nn / nn;
+        //uint64_t sum_sq_nn = (sums_sq[(y+hn)*w+x+hn] + sums_sq[(y-hn)*w+x-hn] - sums_sq[(y+hn)*w+x-hn] - sums_sq[(y-hn)*w+x+hn]);
+        //uint64_t variance = (sum_sq_nn/nn) - (avg*avg);
+        //float stddev = sqrtf((float)variance);
+        //double stddev = sqrt((double)variance);
+        //Sauvola's
+        //R = 128, K = [.2,.5]
+        //t(x,y) = m(x,y) * (1 + k*((s(x,y)/R) - 1))
+        //uint8_t t = avg * (1.0 + 0.2*(stddev/128.0 - 1.0));
+        uint8_t t = avg;
+        //uint8_t t = avg - stddev;
+        uint8_t* ref = q->pixels + (y*w+x);
+        *ref = (*ref < t) ? QUIRC_PIXEL_BLACK : QUIRC_PIXEL_WHITE; 
+      }
+      */
+      simd_zeros_i8(q->pixels+(y*w+x),w-x);
+      /*
+      for (; x < w; x++) {
+        q->pixels[y*w+x] = QUIRC_PIXEL_WHITE; 
+      }
+      */
+    } else {
+      simd_zeros_i8(q->pixels + y*w,w);
+      //memset(q->pixels + y*w,0,w);
+    }
+  }
+#else
   {
     uint8_t  *row = q->pixels;
     uint32_t *sums = q->integral_images;
@@ -784,9 +889,14 @@ static void threshold(struct k_quirc *q) {
   const uint32_t nn = n*n;
   uint32_t *sums = q->integral_images;
   uint64_t *sums_sq = q->integral_images64;
+
+  memset(q->pixels,0,w*hn);
+  uint8_t* from = q->pixels+(w-hn+1)*w;
+  uint8_t* to   = q->pixels+pixels;
+  memset(q->pixels+(w-hn+1)*w,0,(to-from));
   /**/
-  for (uint32_t y = 0; y < h; y++) {
-    if (y >= hn && y <= w-hn) {
+  for (uint32_t y = hn; y <= (w-hn); y++) {
+    //if (y >= hn && y <= w-hn) {
       uint32_t x = 0;
       for (; x < hn; x++) {
         q->pixels[y*w+x] = QUIRC_PIXEL_WHITE; 
@@ -813,137 +923,19 @@ static void threshold(struct k_quirc *q) {
       for (; x < w; x++) {
         q->pixels[y*w+x] = QUIRC_PIXEL_WHITE; 
       }
-    } else {
-      memset(q->pixels + y*w,0,w);
-    }
-  }
-#if 0
-  {
-    uint32_t y = 0;
-    uint32_t x = 0;
-    uint8_t  *row = q->pixels;
-    uint32_t *sums = q->integral_images;
-    uint64_t *sums_sq = q->integral_images64;
-    uint64_t row_sum = 0;
-    uint64_t row_sum_sq = 0;
-
-    uint32_t value;
-    memcpy(&value, row, sizeof(uint32_t));
-
-    uint16_t b0 = value & 0xff;
-    uint16_t b1 = (value >> 8) & 0xff;
-    uint16_t b2 = (value >> 16) & 0xff;
-    uint16_t b3 = (value >> 24) & 0xff;
-
-    sums[x]   = b0;
-    sums[x+1] = sums[x]   + b1;
-    sums[x+2] = sums[x+1] + b2;
-    row_sum   = sums[x+2] + b3;
-    sums[x+3] = row_sum;
-    
-    sums_sq[x]   = b0*b0;
-    sums_sq[x+1] = sums_sq[x] + b1*b1;
-    sums_sq[x+2] = sums_sq[x+1] + b2*b2;
-    row_sum_sq   = sums_sq[x+2] + b3*b3;
-    sums_sq[x+3] = row_sum_sq;
-
-    for (x=4; x < w; x+=sizeof(uint32_t)) {
-      uint32_t value;
-      memcpy(&value, row+x, sizeof(uint32_t));
-
-      uint16_t b0 = value & 0xff;
-      uint16_t b1 = (value >> 8) & 0xff;
-      uint16_t b2 = (value >> 16) & 0xff;
-      uint16_t b3 = (value >> 24) & 0xff;
-
-      sums[x]   =           + b0;
-      sums[x+1] = sums[x]   + b1;
-      sums[x+2] = sums[x+1] + b2;
-      sums[x+3] = sums[x+2] + b3;
-
-      sums_sq[x]   = b0*b0;
-      sums_sq[x+1] = sums_sq[x] + b1*b1;
-      sums_sq[x+2] = sums_sq[x+1] + b2*b2;
-      sums_sq[x+3] = sums_sq[x+2] + b3*b3;
-    }
-  }
-
-  for (uint32_t y = 1; y < h; y++) {
-    size_t row_offset = y*w;
-    uint8_t  *row = q->pixels + row_offset;
-    uint32_t *sums = q->integral_images + row_offset;
-    uint64_t *sums_sq = q->integral_images64 + row_offset;
-    uint32_t *psums = q->integral_images + (row_offset - w);
-    uint64_t *psums_sq = q->integral_images64 + (row_offset - w);
-
-    uint32_t row_sum = 0;
-    uint64_t row_sum_sq = 0;
-    for (uint32_t x = 0; x < w; x+=sizeof(uint32_t)) {
-      uint32_t value;
-      memcpy(&value, row+x, sizeof(uint32_t));
-      uint32_t previous_sums[4];
-      memcpy(previous_sums, psums,sizeof(previous_sums));
-      uint64_t previous_sums_sq[4];
-      memcpy(previous_sums_sq, psums_sq, sizeof(previous_sums_sq));
-
-      uint32_t b0 = value & 0xff;
-      uint32_t b1 = (value >> 8) & 0xff;
-      uint32_t b2 = (value >> 16) & 0xff;
-      uint32_t b3 = (value >> 24) & 0xff;
-
-      uint32_t c0 = row_sum + b0;
-      uint32_t c1 = c0 + b1;
-      uint32_t c2 = c1 + b2;
-      uint32_t c3 = c2 + b3;
-      row_sum = c3;
-
-      sums[x] = previous_sums[x]     + c0;
-      sums[x+1] = previous_sums[x+1] + c1;
-      sums[x+2] = previous_sums[x+2] + c2;
-      sums[x+3] = previous_sums[x+3] + c3;
-
-      b0 = row_sum_sq + b0*b0;
-      b1 = b0 + b1*b1;
-      b2 = b1 + b2*b2;
-      b3 = b2 + b3*b3;
-      row_sum_sq = b3;
-
-      sums_sq[x]   = previous_sums_sq[x] + b0;
-      sums_sq[x+1] = previous_sums_sq[x+1] + b1;
-      sums_sq[x+2] = previous_sums_sq[x+2] + b2;
-      sums_sq[x+3] = previous_sums_sq[x+3] + b3;
-    }
-  }
-
-  const uint32_t n = 16; 
-  const uint32_t hn = n/2;
-  const uint32_t nn = n*n;
-  uint32_t *sums = q->integral_images;
-  for (uint32_t y = hn; y < (h-hn); y++) {
-    uint64_t *sums_sq = q->integral_images64 + y*w;
-    for (uint32_t x = hn; x < (w-hn); x++) {
-      uint64_t sum = sums[y*w+x];
-      uint64_t sum_nn = (sums[(y+hn)*w+x+hn] + sums[(y-hn)*w+x-hn] - sums[(y+hn)*w+x-hn] - sums[(y-hn)*w+x+hn]);
-      uint64_t avg = sum_nn / nn;
-      uint64_t variance = sums_sq[x] - (avg*avg);
-      double stddev = sqrt(variance);
-      //Sauvola's
-      //R = 128, K = [.2,.5]
-      //t(x,y) = m(x,y) * (1 + k*((s(x,y)/R) - 1))
-      uint8_t threshold = avg * (1 + 0.2*(sum/128 - 1));
-      q->pixels[y*w+x] = (q->pixels[y*w+x] < threshold) ? QUIRC_PIXEL_BLACK : QUIRC_PIXEL_WHITE; 
-    }
+    //} else {
+    //  memset(q->pixels + y*w,0,w);
+    //}
   }
 #endif
-#endif
-  /*
-  for (uint32_t y = 0; y < h; y++) {
-    for (uint32_t x = 0; x < w; x++) {
-      uint32_t nlim = 
-    }
-  }
-  */
-#if 0
+}
+//EE.VMUL.U8
+//EE.VMULAS.U8.ACCX.LD.XP.QUP vector multiply accumulate saturated
+HOT_FUNC
+static void threshold(struct k_quirc *q) {
+  int w = q->w;
+  int h = q->h;
+
   int margin_x = 0;//(int)(w * K_QUIRC_THRESHOLD_MARGIN);
   int margin_y = 0;//(int)(h * K_QUIRC_THRESHOLD_MARGIN);
   uint32_t histogram[256];
@@ -961,7 +953,6 @@ static void threshold(struct k_quirc *q) {
   binarize_by_white_level(q, t, white >> THRESHOLD_BIN_SHIFT, offset);
 #else
   binarize_span(q->pixels, w * h, clamp_threshold(t + offset));
-#endif
 #endif
 }
 
@@ -1585,6 +1576,7 @@ static bool sample_steps_at(const float *c, float u, float v,
 struct cell_cursor {
   const float *c;
   float nx, ny, den;
+  float inv;
 };
 
 static void cursor_set(struct cell_cursor *k, const float *c, int x, int y) {
@@ -1594,6 +1586,7 @@ static void cursor_set(struct cell_cursor *k, const float *c, int x, int y) {
   k->nx = c[0] * u + c[1] * v + c[2];
   k->ny = c[3] * u + c[4] * v + c[5];
   k->den = c[6] * u + c[7] * v + 1.0f;
+  k->inv = 65536.0f / k->den;
 }
 
 enum { DIR_U, DIR_V, DIR_BACK_U, DIR_BACK_V };
@@ -1620,10 +1613,15 @@ static int fitness_line(const struct k_quirc *q, const struct sample_steps *s,
   const float ny_step = back ? -c[3] : c[3];
   const float den_step = back ? -c[6] : c[6];
   float nx = k->nx, ny = k->ny, den = k->den;
+  float inv = k->inv;
   int score = 0;
 
   for (int i = 0; i < n; i++) {
-    float inv = 65536.0f / den;
+    //float inv = 65536.0f / den;
+    const float d = den * (1.0f / 65536.0f);
+    inv *= 2.0f - d * inv;
+    inv *= 2.0f - d * inv;
+
     float px = nx * inv;
     float py = ny * inv;
 
@@ -1666,6 +1664,7 @@ static int fitness_line(const struct k_quirc *q, const struct sample_steps *s,
   k->nx = nx;
   k->ny = ny;
   k->den = den;
+  k->inv = inv;
   return score;
 }
 
@@ -2279,7 +2278,11 @@ void k_quirc_identify(struct k_quirc *q, bool find_inverted) {
   q->dilation_white = 0;
 #endif
   pixels_setup(q);
-  threshold(q);
+  if(q->use_otsu) {
+    threshold(q);
+  } else {
+    avg_threshold(q);
+  }
 
   /* A finder shows on several rows, so every other row finds it at half the
    * cost; the rows between are for when that came up short. */

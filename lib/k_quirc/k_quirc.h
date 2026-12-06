@@ -213,6 +213,8 @@ k_quirc_decode_grayscale(const uint8_t *grayscale_data, int width, int height,
                          bool find_inverted);
 
 uint8_t* k_quirc_pixels(struct k_quirc *q);
+bool k_quirc_use_otsu(struct k_quirc *q, bool b);
+bool k_quirc_get_use_otsu(struct k_quirc *q);
 
 /* Debug visualization support */
 #ifdef K_QUIRC_DEBUG

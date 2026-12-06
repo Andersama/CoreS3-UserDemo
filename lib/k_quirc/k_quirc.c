@@ -29,6 +29,13 @@ uint8_t* k_quirc_pixels(struct k_quirc *q) {
   return q->pixels;
 };
 
+bool k_quirc_use_otsu(struct k_quirc *q, bool b) {
+  return q->use_otsu = b;
+}
+bool k_quirc_get_use_otsu(struct k_quirc *q) {
+  return q->use_otsu;
+}
+
 static K_QUIRC_WARN_UNUSED_RESULT int
 image_allocation_size(int w, int h, size_t elem_size, size_t *out_size) {
   if (!out_size || w <= 0 || h <= 0 || w > K_QUIRC_MAX_IMAGE_DIM ||
@@ -37,13 +44,15 @@ image_allocation_size(int w, int h, size_t elem_size, size_t *out_size) {
 
   size_t width = (size_t)w;
   size_t height = (size_t)h;
-  if (width > SIZE_MAX / height)
+  if ((width+1) > SIZE_MAX / height)
     return -1;
 
-  size_t pixels = width * height;
+  //add an extra width for a scratch row buffer
+  size_t pixels = (width+1) * height;
   if (elem_size && pixels > SIZE_MAX / elem_size)
     return -1;
-  
+
+  //16 for alignment
   *out_size = pixels * elem_size + 16;
   return 0;
 }

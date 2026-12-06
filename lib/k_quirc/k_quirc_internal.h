@@ -254,7 +254,6 @@ struct k_quirc {
   uint32_t *_integral_images;
   uint64_t *integral_images64;
   uint64_t *_integral_images64;
-  bool owns_pixels;
 
 #ifdef K_QUIRC_ADAPTIVE_THRESHOLD
   int threshold_offset;
@@ -275,6 +274,9 @@ struct k_quirc {
   struct quirc_code code_scratch;
   struct quirc_data data_scratch;
   struct datastream ds_scratch;
+
+  bool owns_pixels;
+  bool use_otsu;
 };
 
 /* Zeroing the optimiser is not allowed to discard.
